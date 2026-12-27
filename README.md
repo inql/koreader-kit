@@ -243,6 +243,8 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
   `.adds/`, over the old copy, so settings stay.
 - `ExcludeSyncFolders` is added to `.kobo/Kobo/Kobo eReader.conf` once, so Kobo
   does not list KOReader's files as books.
+- While reading: a "‹ Library" button at the top left, and Polish-English and
+  English-Polish dictionaries (hold a word).
 - Ink Away: palm rejection on, a finger scrolls and turns pages (`setups/pen.lua`).
 - Archives install again only when their pinned hash changes (`.adds/kk/*.sha256`).
 - The backup is the whole storage except the cover cache, so Kobo's own
