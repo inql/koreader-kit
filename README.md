@@ -6,6 +6,7 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 |---|---|
 | `kindle-pw3` | Jailbroken Kindle Paperwhite 3: an adult mode and a locked kids mode, both on ZenOS, switched in the app with a PIN |
 | `kobo-sage` | Kobo Sage: KOReader + NickelMenu next to Kobo's software, Ink Away pen plugin with palm rejection |
+| `pocketbook-628` | PocketBook Touch Lux 5: KOReader with the adult ZenOS setup (not tried on a device yet) |
 
 ## Layout
 
@@ -18,7 +19,7 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 | `lib/kk/` | Shared Lua library (settings load, merge, diff, save) |
 | `vendor.lock` | Shared test tools: desktop KOReader for the e2e runs |
 | `tests/unit` | busted specs for the shared code |
-| `platforms/<kindle\|kobo>/platform.sh` | USB label, KOReader folder, backup folder, install steps every device of that kind needs |
+| `platforms/<kindle\|kobo\|pocketbook>/platform.sh` | USB label, KOReader folder, backup folder, install steps every device of that kind needs |
 | `setups/<name>.lua` | Device-neutral settings: `base`, `adult`, `kids`, `owner`, `font`, `battery`, `highlights`, `news`, `pen` (see `setups/README.md`) |
 | `profiles/<name>/profile.sh` | Which platform, plugins, the profile's own install steps and backup list |
 | `profiles/<name>/profile.lua` | Device paths and, per KOReader folder, the setups it uses |
@@ -218,6 +219,28 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
 ./deploy.sh kobo-sage --check
 ./deploy.sh kobo-sage
 ./profiles/kobo-sage/tests/e2e/run.sh   # fake Kobo root + desktop KOReader with Ink Away
+```
+
+## pocketbook-628
+
+PocketBook Touch Lux 5 (PB628): the adult ZenOS setup on KOReader. Not tried on a
+real device yet. Steps follow the KOReader wiki, "Installation on PocketBook devices":
+
+- `koreader-pocketbook` unzips `applications/` and `system/` over the storage root.
+  KOReader then shows under Apps. These steps live in `platforms/pocketbook/platform.sh`.
+- The USB label is not known yet, so mount the reader (PC Link mode) and give its
+  folder in `KK_ROOT`. deploy.sh does not eject it then.
+- The Library lists the whole storage without `applications` and `system`; OPDS
+  downloads go to `Books/`.
+- KOReader cannot suspend a PocketBook: no Sleep button in Controls (ZenOS would
+  power it off), and the idle timer of the `battery` setup does nothing.
+- The backup is `applications/` and `system/`, in `~/pocketbook-backups/`. No books.
+- No kids mode, news or dictionaries yet (#75).
+
+```sh
+KK_ROOT=/run/media/$USER/<label> ./deploy.sh pocketbook-628 --check
+KK_ROOT=/run/media/$USER/<label> ./deploy.sh pocketbook-628
+./profiles/pocketbook-628/tests/e2e/run.sh   # fake PocketBook root + desktop KOReader
 ```
 
 ## Private files (not in git)
