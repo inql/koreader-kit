@@ -14,6 +14,7 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 |---|---|
 | `deploy.sh <profile>` | Back up, install, apply, check, eject |
 | `tools/apply.lua` | Merge a profile's setups into a device root; `--check` lists changes only |
+| `tools/emulator.sh` | Run the kindle-pw3 deploy on emulated Kindle firmware (see below) |
 | `tools/fetch.sh` | Download pinned files from a `vendor.lock` into `.cache/` |
 | `tools/plugins.lua` | Plugin catalog: validate, resolve the user's choice, plan per setup |
 | `lib/kk/` | Shared Lua library (settings load, merge, diff, save) |
@@ -75,6 +76,38 @@ it for a few minutes).
   root, which backup files to take, test books); see the top of `tools/preview.sh`.
 - Still needs the device: e-ink refresh, the device's own UI and USB, Wi-Fi,
   frontlight, battery, the sleep screen, real touch and the pen.
+
+### Emulated Kindle (kindle-pw3)
+
+`tools/emulator.sh` runs the kindle-pw3 deploy on the PW3's own firmware (5.16.2.1.1)
+in [eink-emulator](https://github.com/katadelos/eink-emulator), a QEMU machine. It
+covers what the preview cannot: the launchers in the Kindle Library, the start next
+to the Kindle UI, sleep and wake, real taps, Wi-Fi. Manual only, not in CI: it needs
+Amazon's firmware, its own QEMU build and a few minutes per run.
+
+Setup, once (about 2 GB; needs the [KindleTool](https://github.com/NiLuJe/KindleTool)
+binary on `PATH`; with nettle 4.0, first drop the size argument from its `md5_digest`
+and `sha256_digest` calls):
+
+```sh
+git clone https://github.com/katadelos/eink-emulator ~/Projects/eink-emulator
+cd ~/Projects/eink-emulator
+git config submodule.qemu.url https://github.com/katadelos/qemu.git
+./eink create pw3 --model kindle-paperwhite-3 --firmware 5.16.2.1.1 --jbsh --no-opkg
+```
+
+Then, with `start` in its own terminal (the first boot also runs the jailbreak):
+
+```sh
+./tools/emulator.sh start
+./tools/emulator.sh push             # deploy the current tree, about 5 minutes
+./tools/emulator.sh tap 822 1392     # the Kindle's Library tab
+./tools/emulator.sh shot out.png
+```
+
+- The emulated touch panel can stop after a sleep and wake. Taps then do nothing
+  until `./tools/emulator.sh ssh reboot`.
+- Taps only, no swipes. Not real: e-ink refresh, battery, light, speed.
 
 ### Picking plugins (kindle-pw3)
 
