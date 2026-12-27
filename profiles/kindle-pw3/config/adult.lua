@@ -13,6 +13,7 @@ return {
         },
         quick_settings = {
             button_order = { "cb_kids", "wifi", "night", "restart", "sleep", "stats_progress", "zen_settings", "opds" },   -- plugins.lua adds cb_sudoku
+            reader_actions = { opds = false },   -- OPDS button in the Library too, not only in a book
             show_buttons = { stats_progress = true, cb_sudoku = S.DEL },   -- plugins.lua
             custom_buttons = S.replace({
                 { id = "cb_kids", label = "Kids", icon = "book_open", action = { ko_mode_kids = true } },
