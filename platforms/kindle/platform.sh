@@ -3,6 +3,7 @@
 # shellcheck shell=sh
 KK_LABEL=Kindle                 # USB disk label
 KK_KO_DIR=koreader              # KOReader folder on the device; plugins go in its plugins/
+KK_DEVROOT=/mnt/us              # where the USB disk is mounted on the device
 KK_BACKUP_SUBDIR=kindle-backups # ~/kindle-backups unless KK_BACKUP_DIR is set
 
 kk_platform_preflight() { :; }
@@ -12,4 +13,8 @@ kk_platform_install() {
     # a crash summary (.txt, .tgz, .sdr) in the library. The profile's backup
     # keeps the .txt.
     rm -rf "$K"/documents/KPPMainApp*_crash_*
+    luajit "$REPO/tools/apply.lua" "$PROFILE" --dirs | while IFS= read -r d; do
+        mkdir -p "$K/$d/patches"
+        cp "$REPO"/platforms/kindle/patches/*.lua "$K/$d/patches/"
+    done
 }

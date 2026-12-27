@@ -15,10 +15,9 @@
 # Each profile has a profiles/<name>/preview.sh hook, sourced here, that sets:
 #   PV_MODES    modes, first is the default
 #   PV_SIZE     "width height dpi" of the device screen
-#   PV_DEVROOT  where the device root is mounted on the device (/mnt/us)
 #   PV_BOOKS    library folder, relative to the root
 #   PV_SEED     files to take from a backup (tar wildcards, relative to the root)
-#   PV_PREPARE  KOReader folders whose settings point at PV_DEVROOT
+#   PV_PREPARE  KOReader folders whose settings point at KK_DEVROOT (platform.sh)
 # and defines pv_root (fake device before the deploy, after the seed),
 # pv_books (test books) and pv_home <mode> (KO_HOME folder, relative to the root).
 set -eu
@@ -79,7 +78,7 @@ rm -rf "$E/tar"
 sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' \
     "$ROOT/$KK_KO_DIR/frontend/device.lua"
 # shellcheck disable=SC2086 # PV_PREPARE is a list of folders
-luajit tools/preview_prepare.lua "$ROOT" "$PV_DEVROOT" $PV_PREPARE
+luajit tools/preview_prepare.lua "$ROOT" "$KK_DEVROOT" $PV_PREPARE
 
 LINK=$E/ko-active
 ln -sfn "$ROOT/$(pv_home "$MODE")" "$LINK"

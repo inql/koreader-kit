@@ -1,7 +1,8 @@
 #!/bin/sh
 # Back up, install and check a profile (profiles/<name>/) on a reader connected over USB.
 # profile.sh sources its platform (platforms/<name>/platform.sh); profile.lua
-# lists the setups (setups/*.lua) per KOReader folder, merged by tools/apply.lua.
+# lists the setups (setups/) per KOReader folder: settings merged by tools/apply.lua,
+# patches and install steps by install_setups below.
 # Close KOReader on the reader first.
 #   ./deploy.sh kindle-pw3            deploy to the mounted reader, then eject
 #   ./deploy.sh kindle-pw3 --check    only show what would change
@@ -110,6 +111,26 @@ stamp() {
     sha256sum "$2" | cut -d' ' -f1 > "$K/$KK_STAMPS/$1.sha256"
 }
 
+# The mounted folder of a path in profile.lua's device table: device_dir news.
+device_dir() {
+    path=$(luajit "$REPO/tools/apply.lua" "$PROFILE" --device "$1")
+    echo "$K${path#"$KK_DEVROOT"}"
+}
+
+# What the setups bring besides settings: setups/<use>/patches/*.lua go into the
+# KOReader folder $D (relative to $K), setups/<use>/install.sh is sourced for it.
+install_setups() {
+    echo "$SETUPS" | while read -r D use; do
+        src=$REPO/setups/$use
+        if [ -d "$src/patches" ]; then
+            mkdir -p "$K/$D/patches"
+            cp "$src"/patches/*.lua "$K/$D/patches/"
+        fi
+        # shellcheck source=/dev/null
+        [ ! -f "$src/install.sh" ] || . "$src/install.sh" </dev/null
+    done
+}
+
 # A profile.sh may define kk_preflight and kk_install; its platform defines
 # kk_platform_preflight and kk_platform_install, and one of them kk_backup_files.
 kk_preflight() { :; }
@@ -131,6 +152,10 @@ echo "$NAME: $K"
 [ "$PICK" = 0 ] || pick_plugins
 [ "$CATALOG" = 0 ] || plugins plan >/dev/null   # unknown or required plugin in --with/--without
 "$REPO/tools/fetch.sh" "$PROFILE/vendor.lock" >/dev/null
+SETUPS=$(luajit "$REPO/tools/apply.lua" "$PROFILE" --setups)
+for l in $(echo "$SETUPS" | while read -r _ use; do echo "setups/$use/vendor.lock"; done | sort -u); do
+    [ ! -f "$REPO/$l" ] || "$REPO/tools/fetch.sh" "$l" >/dev/null
+done
 PLAN=$(plugin_plan)
 
 if [ "$CHECK" = 1 ]; then
@@ -150,6 +175,7 @@ echo "Backup: $B"
 
 kk_platform_install
 kk_install
+install_setups
 
 # Plugins. A plugin that is not picked stays on disk and is disabled by apply.lua.
 echo "$PLAN" | while read -r id zip owner act; do

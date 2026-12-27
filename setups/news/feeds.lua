@@ -1,5 +1,5 @@
 -- Write the News downloader feed list from news_feeds in a local.lua.
--- usage: luajit profiles/kindle-pw3/news.lua <repo> <local.lua> <feed_config.lua>
+-- usage: luajit setups/news/feeds.lua <repo> <local.lua> <feed_config.lua>
 -- Exits 1 (and writes nothing) when local.lua has no news_feeds.
 local repo, local_lua, out = arg[1], arg[2], arg[3]
 package.path = repo .. "/lib/?.lua;" .. package.path
