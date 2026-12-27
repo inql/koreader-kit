@@ -100,6 +100,16 @@ check_files() {
     done
 }
 
+# For a platform that installs archives: install a pinned one only when its hash
+# changed. stamp_ok <name> <file>, stamp <name> <file>; $KK_STAMPS is the folder.
+stamp_ok() {
+    [ "$(cat "$K/$KK_STAMPS/$1.sha256" 2>/dev/null)" = "$(sha256sum "$2" | cut -d' ' -f1)" ]
+}
+stamp() {
+    mkdir -p "$K/$KK_STAMPS"
+    sha256sum "$2" | cut -d' ' -f1 > "$K/$KK_STAMPS/$1.sha256"
+}
+
 # A profile.sh may define kk_preflight and kk_install; its platform defines
 # kk_platform_preflight and kk_platform_install, and one of them kk_backup_files.
 kk_preflight() { :; }
@@ -108,6 +118,7 @@ DEV=""
 K=${KK_ROOT:-}
 . "$PROFILE/profile.sh"
 if [ -z "$K" ]; then
+    [ -n "$KK_LABEL" ] || { echo "The USB label of $NAME is not known. Mount the reader and set KK_ROOT=<its folder>." >&2; exit 1; }
     DEV=$(lsblk -prno NAME,LABEL | awk -v l="$KK_LABEL" '$2==l{print $1; exit}')
     [ -n "$DEV" ] || { echo "No $KK_LABEL disk found. Plug the reader in over USB." >&2; exit 1; }
     K=$(lsblk -no MOUNTPOINT "$DEV")

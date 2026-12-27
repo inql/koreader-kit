@@ -8,6 +8,7 @@ KK_LABEL=KOBOeReader            # USB disk label
 KK_KO_DIR=.adds/koreader        # KOReader folder on the device; plugins go in its plugins/
 KK_REQUIRE_DIR=.kobo            # a Kobo has it before KOReader is installed
 KK_BACKUP_SUBDIR=kobo-backups   # ~/kobo-backups unless KK_BACKUP_DIR is set
+KK_STAMPS=.adds/kk              # hashes of installed archives (stamp in deploy.sh)
 
 KOBO_CONF=".kobo/Kobo/Kobo eReader.conf"
 # Keeps Nickel from adding KOReader's files (inside hidden folders) to its library.
@@ -21,16 +22,6 @@ kk_platform_preflight() {
 # KoboReader.sqlite and markups/), .adds. Relative to $K.
 kk_backup_files() {
     (cd "$K" && find . -path ./.kobo-images -prune -o -type f -print | sed 's|^\./||')
-}
-
-# Install a pinned archive only when its hash changed: stamp_ok <name> <file>.
-# (Plugins are stamped by deploy.sh itself.)
-stamp_ok() {
-    [ "$(cat "$K/.adds/kk/$1.sha256" 2>/dev/null)" = "$(sha256sum "$2" | cut -d' ' -f1)" ]
-}
-stamp() {
-    mkdir -p "$K/.adds/kk"
-    sha256sum "$2" | cut -d' ' -f1 > "$K/.adds/kk/$1.sha256"
 }
 
 kk_platform_install() {
