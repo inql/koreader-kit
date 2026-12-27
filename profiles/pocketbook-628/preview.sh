@@ -2,7 +2,6 @@
 # shellcheck shell=sh
 PV_MODES="adult"
 PV_SIZE="758 1024 212"
-PV_DEVROOT=/mnt/ext1
 PV_BOOKS=Books
 PV_SEED="applications/koreader/settings.reader.lua applications/koreader/history.lua applications/koreader/settings/*"
 PV_PREPARE="applications/koreader"

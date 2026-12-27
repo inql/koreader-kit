@@ -6,6 +6,7 @@
 # shellcheck shell=sh
 KK_LABEL=KOBOeReader            # USB disk label
 KK_KO_DIR=.adds/koreader        # KOReader folder on the device; plugins go in its plugins/
+KK_DEVROOT=/mnt/onboard         # where the USB disk is mounted on the device
 KK_REQUIRE_DIR=.kobo            # a Kobo has it before KOReader is installed
 KK_BACKUP_SUBDIR=kobo-backups   # ~/kobo-backups unless KK_BACKUP_DIR is set
 KK_STAMPS=.adds/kk              # hashes of installed archives (stamp in deploy.sh)

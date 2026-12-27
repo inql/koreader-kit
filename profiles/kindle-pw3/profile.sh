@@ -17,12 +17,11 @@ kk_backup_files() {
 }
 
 kk_install() {
+    # Mode switch and statistics fix, in both KOReader folders.
     for d in koreader koreader-kids; do
         mkdir -p "$K/$d/patches"
-        cp "$PROFILE"/device/patches/both/*.lua "$K/$d/patches/"
+        cp "$PROFILE"/device/patches/*.lua "$K/$d/patches/"
     done
-    cp "$PROFILE"/device/patches/kids/*.lua "$K/koreader-kids/patches/"
-    cp "$PROFILE"/device/patches/adult/*.lua "$K/koreader/patches/"
     mkdir -p "$K/koreader/kk"
     cp "$REPO"/lib/kk/*.lua "$K/koreader/kk/"
     cp "$PROFILE"/device/documents/*.sh "$K/documents/"
@@ -40,26 +39,4 @@ kk_install() {
     mkdir -p "$K/documents/Books"
     cp "$PROFILE"/device/documents/Books/*.html "$K/documents/Books/"
     mkdir -p "$K/documents/Books/Kids"
-
-    # Dictionaries (adult): FreeDict PL/EN StarDict packs, reinstalled when the pin changes.
-    for d in eng-pol pol-eng; do
-        pack="$REPO/.cache/freedict-$d.stardict.tar.xz"
-        dest="$K/koreader/data/dict/$d"
-        sum=$(sha256sum "$pack" | cut -d' ' -f1)
-        if [ "$(cat "$dest/.kk-sha256" 2>/dev/null)" != "$sum" ]; then
-            rm -rf "$dest"
-            mkdir -p "$K/koreader/data/dict"
-            tar -xJf "$pack" -C "$K/koreader/data/dict"
-            echo "$sum" > "$dest/.kk-sha256"
-            echo "install dictionary $d"
-        fi
-    done
-
-    # News (adult): the feed list lives in config/local.lua (news_feeds), the
-    # News downloader saves into documents/News (custom_dl_dir in adult.lua).
-    mkdir -p "$K/documents/News"
-    if luajit "$PROFILE/news.lua" "$REPO" "${KK_LOCAL:-$PROFILE/config/local.lua}" \
-            "$K/documents/News/feed_config.lua"; then
-        echo "news feeds written"
-    fi
 }

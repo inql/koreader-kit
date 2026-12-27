@@ -6,6 +6,7 @@
 # shellcheck shell=sh
 KK_LABEL=                             # USB disk label, not known yet: set KK_ROOT
 KK_KO_DIR=applications/koreader       # KOReader folder on the device; plugins go in its plugins/
+KK_DEVROOT=/mnt/ext1                  # where the USB disk is mounted on the device
 KK_REQUIRE_DIR=system                 # a PocketBook has it before KOReader is installed
 KK_BACKUP_SUBDIR=pocketbook-backups   # ~/pocketbook-backups unless KK_BACKUP_DIR is set
 KK_STAMPS=applications/koreader/.kk   # hashes of installed archives (stamp in deploy.sh)

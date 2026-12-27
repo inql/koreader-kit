@@ -1,8 +1,10 @@
 -- Apply a profile's setups to a device root (the USB mount, or a test copy).
 -- usage: luajit tools/apply.lua <profile dir> <root> [--check]
---        luajit tools/apply.lua <profile dir> --dirs
+--        luajit tools/apply.lua <profile dir> --dirs | --setups | --device <key>
 --   --check  change nothing; list what would change; exit 1 if anything would.
 --   --dirs   print the KOReader folder of each setup, relative to the root.
+--   --setups print "<KOReader folder> <use>" for each setup used there, in order.
+--   --device print a path from profile.lua's device table.
 -- Per KOReader folder (profile.lua setups), the specs merged in order:
 -- setups/<use>.lua, then the profile's config/common.lua and config/<name>.lua.
 local here = (arg and arg[0] or ""):match("^(.*)/tools/[^/]*$") or "."
@@ -152,8 +154,20 @@ if arg and arg[0] and arg[0]:match("apply%.lua$") then
         for _, setup in ipairs(dofile(profile .. "/profile.lua").setups) do print(setup.dir) end
         os.exit(0)
     end
+    if profile and root == "--setups" then
+        for _, setup in ipairs(dofile(profile .. "/profile.lua").setups) do
+            for _, use in ipairs(setup.use) do print(setup.dir .. " " .. use) end
+        end
+        os.exit(0)
+    end
+    if profile and root == "--device" then
+        local path = (dofile(profile .. "/profile.lua").device or {})[arg[3]]
+        if not path then error("profile.lua has no device." .. tostring(arg[3]), 0) end
+        print(path)
+        os.exit(0)
+    end
     if not root then
-        io.stderr:write("usage: luajit tools/apply.lua <profile dir> <root> [--check] | --dirs\n")
+        io.stderr:write("usage: luajit tools/apply.lua <profile dir> <root> [--check] | --dirs | --setups | --device <key>\n")
         os.exit(2)
     end
     local n = M.run(profile, root, check)

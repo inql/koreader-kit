@@ -2,7 +2,6 @@
 # shellcheck shell=sh
 PV_MODES="adult"
 PV_SIZE="1440 1920 300"
-PV_DEVROOT=/mnt/onboard
 PV_BOOKS=Books
 PV_SEED=".adds/koreader/settings.reader.lua .adds/koreader/history.lua .adds/koreader/settings/*"
 PV_PREPARE=".adds/koreader"

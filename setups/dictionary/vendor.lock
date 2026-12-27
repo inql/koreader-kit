@@ -1,0 +1,4 @@
+# name  url  sha256   (tools/fetch.sh downloads into .cache/ and checks the hash)
+# FreeDict StarDict dictionaries: eng-pol GPL-3.0/GFDL-1.2, pol-eng CC BY-SA 4.0
+freedict-eng-pol.stardict.tar.xz  https://download.freedict.org/dictionaries/eng-pol/0.2.1/freedict-eng-pol-0.2.1.stardict.tar.xz  8eec9118eda084c090a6f7fa7ec53f51a94239ac40261f51fc8df746fde51a6d
+freedict-pol-eng.stardict.tar.xz  https://download.freedict.org/dictionaries/pol-eng/2026.11.26/freedict-pol-eng-2026.11.26.stardict.tar.xz  156196726c1eb7936c5a4a160b815f4d58e7e07cae56e4eeb41f9c347f0f5c4b

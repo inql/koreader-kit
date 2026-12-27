@@ -20,8 +20,8 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 | `lib/kk/` | Shared Lua library (settings load, merge, diff, save) |
 | `vendor.lock` | Shared test tools: desktop KOReader for the e2e runs |
 | `tests/unit` | busted specs for the shared code |
-| `platforms/<kindle\|kobo\|pocketbook>/platform.sh` | USB label, KOReader folder, backup folder, install steps every device of that kind needs |
-| `setups/<name>.lua` | Device-neutral settings: `base`, `adult`, `kids`, `owner`, `font`, `battery`, `highlights`, `news`, `pen` (see `setups/README.md`) |
+| `platforms/<kindle\|kobo\|pocketbook>/platform.sh` | USB label, KOReader folder, backup folder, install steps and patches every device of that kind needs |
+| `setups/<name>.lua`, `setups/<name>/` | Device-neutral options: settings, and for some also patches, an install step and pinned downloads (list in `setups/README.md`) |
 | `profiles/<name>/profile.sh` | Which platform, plugins, the profile's own install steps and backup list |
 | `profiles/<name>/profile.lua` | Device paths and, per KOReader folder, the setups it uses |
 | `profiles/<name>/config/` | The profile's own values on top of the setups (`common.lua`, `<setup>.lua`) and `local.lua` |

@@ -3,7 +3,6 @@
 # shellcheck shell=sh
 PV_MODES="adult kids"
 PV_SIZE="1072 1448 300"
-PV_DEVROOT=/mnt/us
 PV_BOOKS=documents/Books
 PV_SEED="koreader/settings.reader.lua koreader/history.lua koreader/kids-pin.txt koreader/settings/* koreader-kids/* documents/*"
 PV_PREPARE="koreader koreader-kids"
