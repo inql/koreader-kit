@@ -5,6 +5,6 @@ return {
         books = "/mnt/onboard",   -- Kobo keeps books in the storage root
     },
     setups = {
-        { name = "adult", dir = ".adds/koreader", use = { "base", "adult", "pen" } },
+        { name = "adult", dir = ".adds/koreader", use = { "base", "adult", "reader-back", "dictionary", "pen" } },
     },
 }

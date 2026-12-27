@@ -45,10 +45,11 @@ is 'cmp -s "$E/nm-config" "$ROOT/.adds/nm/config"' "owner's NickelMenu config ke
 is 'grep -qx "menu_item:main:KOReader:cmd_spawn:quiet:exec /mnt/onboard/.adds/koreader/koreader.sh" "$ROOT/.adds/nm/koreader"' "NickelMenu entry starts KOReader"
 is '[ -x "$ROOT/.adds/koreader/koreader.sh" ]' "KOReader unzipped into .adds"
 is '[ -f "$ROOT/.adds/koreader/plugins/ink-away.koplugin/main.lua" ]' "Ink Away installed"
-is '[ ! -e "$KO/plugins/kobo.koplugin" ] && [ ! -e "$ROOT/.adds/kk/kobo-patches.sha256" ] && [ "$(ls "$KO/patches" | tr "\n" " ")" = "2-kk-hide-folders.lua 2-owner-patch.lua " ]' "kobo.koplugin and its patches removed, other patches kept"
+is '[ ! -e "$KO/plugins/kobo.koplugin" ] && [ ! -e "$ROOT/.adds/kk/kobo-patches.sha256" ] && [ "$(ls "$KO/patches" | tr "\n" " ")" = "2-kk-hide-folders.lua 2-owner-patch.lua 2-reader-back.lua " ]' "kobo.koplugin and its patches removed, other patches kept"
 is '! grep -q kobo_plugin "$KO/settings.reader.lua"' "kobo.koplugin settings removed"
 is '[ -f "$NOTES/metadata.epub.lua" ]' "notes on kobo.koplugin books kept"
 is 'grep -qx "menu_item:main:Rescan books:nickel_misc:rescan_books" "$ROOT/.adds/nm/koreader"' "NickelMenu entry rescans books"
+is '[ -f "$KO/data/dict/pol-eng/.kk-sha256" ] && [ -f "$KO/data/dict/eng-pol/.kk-sha256" ]' "Polish and English dictionaries installed"
 is '[ "$(grep -c "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf")" = 1 ]' "ExcludeSyncFolders added once"
 is '[ "$(grep -c "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf.komga")" = 1 ]' "ExcludeSyncFolders in the .komga copy too"
 is '! grep -q "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf_bck"' "conf_bck backup left alone"
@@ -71,19 +72,22 @@ D=$E/desk/lib/koreader
 sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' "$D/frontend/device.lua"
 for p in ink-away zenos sudokuplus; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
 mkdir -p "$D/patches"; cp "$ROOT"/.adds/koreader/patches/*.lua "$D/patches/"
+mkdir -p "$D/data/dict"; cp -r "$KO"/data/dict/*-* "$D/data/dict/"
 cp "$ROOT/.adds/koreader/settings.reader.lua" "$D/"
 cp -r "$ROOT/.adds/koreader/settings" "$D/"
 sed -i "s|/mnt/onboard|$ROOT|g" "$D/settings.reader.lua"
 mkdir -p "$ROOT/Aso, Haro" "$ROOT/My Notebooks" "$ROOT/Exported Annotations" "$ROOT/Exported Notebooks" "$ROOT/fonts"
 sh profiles/kindle-pw3/tests/e2e/make_epub.sh "$ROOT/Aso, Haro/Test Book - Tester.epub" "Test Book"
 mkdir -p "$D/patches"; cp "$T/e2e/2-zz-e2e.lua" "$D/patches/"
-(cd "$D" && KO_HOME=$D KK_E2E_OUT=$E/out SDL_VIDEODRIVER=offscreen \
+(cd "$D" && KO_HOME=$D KK_E2E_OUT=$E/out KK_E2E_BOOK="$ROOT/Aso, Haro/Test Book - Tester.epub" SDL_VIDEODRIVER=offscreen \
     EMULATE_READER_W=1440 EMULATE_READER_H=1920 EMULATE_READER_DPI=300 \
     timeout 120 ./koreader.sh >"$E/out/koreader.txt" 2>&1) || true
 is 'grep -q "inkaway-loaded true" "$E/out/log.txt"' "KOReader loads Ink Away"
 is 'grep -q "zenos-loaded true" "$E/out/log.txt"' "KOReader loads ZenOS"
 is 'grep -qxF "opds-path $ROOT/Books/Test - Tester.epub" "$E/out/log.txt"' "OPDS downloads go to Books"
 is '[ -f "$E/out/home.png" ]' "screenshot of the home screen"
+is 'grep -q "^dict [1-9]" "$E/out/log.txt"' "a Polish word is found in the dictionary"
+is '[ -f "$E/out/dict.png" ]' "screenshot of a book with the dictionary"
 is 'grep -q "palm true" "$E/out/log.txt"' "Ink Away sees palm rejection on"
 is '[ "$(grep -c "^show-dir .* false$" "$E/out/log.txt")" = 4 ]' "Kobo's notebook, export and fonts folders hidden"
 is 'grep -q "^show-dir Aso, Haro true$" "$E/out/log.txt"' "book folders still shown"
