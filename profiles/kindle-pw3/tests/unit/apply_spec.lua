@@ -45,7 +45,7 @@ describe("config applied to the device snapshot", function()
         assert.same({}, S.diff(current.gestures, w.gestures))
         assert.same({ "quick_settings.button_order.6",
             "quick_settings.button_order.7", "quick_settings.button_order.8", "quick_settings.button_order.9",
-            "quick_settings.show_buttons.stats_progress" }, S.diff(current.zenos, w.zenos))
+            "quick_settings.reader_actions.opds", "quick_settings.show_buttons.stats_progress" }, S.diff(current.zenos, w.zenos))
     end)
 
     it("kids: only the expected keys change on the device", function()
