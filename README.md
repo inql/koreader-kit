@@ -73,8 +73,7 @@ it for a few minutes).
 - A new profile needs a `profiles/<name>/preview.sh` hook (screen size, device
   root, which backup files to take, test books); see the top of `tools/preview.sh`.
 - Still needs the device: e-ink refresh, the device's own UI and USB, Wi-Fi,
-  frontlight, battery, the sleep screen, real touch and the pen. On the Kobo the
-  Kobo library (kobo.koplugin) is empty, as the fake root has no Kobo database.
+  frontlight, battery, the sleep screen, real touch and the pen.
 
 ### Picking plugins (kindle-pw3)
 
@@ -201,6 +200,11 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
 - NickelMenu `KoboRoot.tgz` goes to `.kobo/`; Kobo installs it on the next
   restart after eject. `.adds/nm/koreader` adds KOReader to the main menu.
   These Kobo steps live in `platforms/kobo/platform.sh`.
+- Books come from OPDS in KOReader (`opds_url` in `config/local.lua`) into `Books/`.
+  The NickelMenu item "Rescan books" makes Kobo's own software list new downloads.
+  Server with a login: add it once on the Kobo in the OPDS catalog list, with the
+  same URL as `opds_url`. KOReader downloads EPUB; it does not offer files that
+  the server labels as KEPUB (`application/kepub+zip`).
 - `koreader-kobo` (not `kobov5`: the Sage runs the 4.x line) unzips into
   `.adds/`, over the old copy, so settings stay.
 - `ExcludeSyncFolders` is added to `.kobo/Kobo/Kobo eReader.conf` once, so Kobo
@@ -233,6 +237,5 @@ Planned:
 
 kobo-sage (later, not a priority):
 
-- Kids mode as on the Kindle (#11): Kids button in ZenOS quick settings, locked kids setup, PIN pad. Launchers become NickelMenu items instead of KUAL scripts. Open questions: who uses it, where the kids' books come from (Kobo books arrive by Komga/Calibre-Web sync into `.kobo/kepub` with no folders: a real `Kids/` folder, or a shelf), and which PIN (device only).
-- Check whether kobo.koplugin's books appear in ZenOS Authors/Series/Home, not only in the Kobo Library folder. If not, register them through ZenOS `common/book_sources.lua`.
+- Kids mode as on the Kindle (#11): Kids button in ZenOS quick settings, locked kids setup, PIN pad. Launchers become NickelMenu items instead of KUAL scripts. Open questions: who uses it, where the kids' books come from (a `Books/Kids` folder, or a shelf), and which PIN (device only).
 - Brightness schedule: the Kindle values (10/3) are on a 0-24 scale; pick Kobo values (0-100).

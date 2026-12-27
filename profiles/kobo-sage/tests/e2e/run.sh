@@ -20,6 +20,16 @@ cp "$ROOT/.adds/nm/config" "$E/nm-config"
 echo db > "$ROOT/.kobo/KoboReader.sqlite"
 echo book > "$ROOT/Workbook.pdf"
 echo cover > "$ROOT/.kobo-images/cover.parsed"
+# What an older deploy left: kobo.koplugin, its patches and settings, and notes on one of its books.
+KO=$ROOT/.adds/koreader; NOTES=$KO/docsettings/mnt/onboard/.kobo/kepub/book1.sdr
+mkdir -p "$KO/plugins/kobo.koplugin" "$KO/patches" "$ROOT/.adds/kk" "$NOTES"
+echo 'return {}' > "$KO/plugins/kobo.koplugin/main.lua"
+for p in 2-kobo-virtual-library-startup 2-filemanager-menu-separator 2-readerrolling-position-fix 2-owner-patch; do
+    echo '-- old' > "$KO/patches/$p.lua"
+done
+echo old > "$ROOT/.adds/kk/kobo-patches.sha256"
+echo 'return {}' > "$NOTES/metadata.epub.lua"
+printf 'return { ["kobo_plugin"] = { ["sync_reading_state"] = true }, ["lastfile"] = "KOBO_VIRTUAL://book1/Book.epub", ["lastdir"] = "/mnt/onboard/Kobo Library" }\n' > "$KO/settings.reader.lua"
 
 fail=0
 ok() { echo "ok   $1"; }
@@ -35,7 +45,10 @@ is 'cmp -s "$E/nm-config" "$ROOT/.adds/nm/config"' "owner's NickelMenu config ke
 is 'grep -qx "menu_item:main:KOReader:cmd_spawn:quiet:exec /mnt/onboard/.adds/koreader/koreader.sh" "$ROOT/.adds/nm/koreader"' "NickelMenu entry starts KOReader"
 is '[ -x "$ROOT/.adds/koreader/koreader.sh" ]' "KOReader unzipped into .adds"
 is '[ -f "$ROOT/.adds/koreader/plugins/ink-away.koplugin/main.lua" ]' "Ink Away installed"
-is '[ -f "$ROOT/.adds/koreader/plugins/kobo.koplugin/main.lua" ] && [ -f "$ROOT/.adds/koreader/patches/2-kobo-virtual-library-startup.lua" ]' "kobo.koplugin and its patches installed"
+is '[ ! -e "$KO/plugins/kobo.koplugin" ] && [ ! -e "$ROOT/.adds/kk/kobo-patches.sha256" ] && [ "$(ls "$KO/patches" | tr "\n" " ")" = "2-kk-hide-folders.lua 2-owner-patch.lua " ]' "kobo.koplugin and its patches removed, other patches kept"
+is '! grep -q kobo_plugin "$KO/settings.reader.lua"' "kobo.koplugin settings removed"
+is '[ -f "$NOTES/metadata.epub.lua" ]' "notes on kobo.koplugin books kept"
+is 'grep -qx "menu_item:main:Rescan books:nickel_misc:rescan_books" "$ROOT/.adds/nm/koreader"' "NickelMenu entry rescans books"
 is '[ "$(grep -c "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf")" = 1 ]' "ExcludeSyncFolders added once"
 is '[ "$(grep -c "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf.komga")" = 1 ]' "ExcludeSyncFolders in the .komga copy too"
 is '! grep -q "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf_bck"' "conf_bck backup left alone"
@@ -56,7 +69,7 @@ is 'KK_ROOT=$ROOT ./deploy.sh kobo-sage --check | grep -q "up to date"' "--check
 tar -xJf .cache/koreader-linux-x86_64.tar.xz -C "$E/desk"
 D=$E/desk/lib/koreader
 sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' "$D/frontend/device.lua"
-for p in ink-away zenos sudokuplus kobo; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
+for p in ink-away zenos sudokuplus; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
 mkdir -p "$D/patches"; cp "$ROOT"/.adds/koreader/patches/*.lua "$D/patches/"
 cp "$ROOT/.adds/koreader/settings.reader.lua" "$D/"
 cp -r "$ROOT/.adds/koreader/settings" "$D/"
@@ -69,6 +82,7 @@ mkdir -p "$D/patches"; cp "$T/e2e/2-zz-e2e.lua" "$D/patches/"
     timeout 120 ./koreader.sh >"$E/out/koreader.txt" 2>&1) || true
 is 'grep -q "inkaway-loaded true" "$E/out/log.txt"' "KOReader loads Ink Away"
 is 'grep -q "zenos-loaded true" "$E/out/log.txt"' "KOReader loads ZenOS"
+is 'grep -qxF "opds-path $ROOT/Books/Test - Tester.epub" "$E/out/log.txt"' "OPDS downloads go to Books"
 is '[ -f "$E/out/home.png" ]' "screenshot of the home screen"
 is 'grep -q "palm true" "$E/out/log.txt"' "Ink Away sees palm rejection on"
 is '[ "$(grep -c "^show-dir .* false$" "$E/out/log.txt")" = 4 ]' "Kobo's notebook, export and fonts folders hidden"

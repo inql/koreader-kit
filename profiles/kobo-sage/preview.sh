@@ -1,5 +1,4 @@
 # Sourced by tools/preview.sh: kobo-sage in the desktop KOReader.
-# The fake Kobo has no Kobo library (KoboReader.sqlite), so kobo.koplugin shows nothing.
 # shellcheck shell=sh
 PV_MODES="adult"
 PV_SIZE="1440 1920 300"

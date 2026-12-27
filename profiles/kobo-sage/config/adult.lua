@@ -6,31 +6,9 @@ local BLACK = { 0, 0, 0 }
 
 return {
     reader = {
-        -- kobo.koplugin: the Kobo's own books (.kobo/kepub) as a "Kobo Library" folder.
-        -- The plugin uses no defaults once this table exists, so list every key.
-        -- Sync values follow its Komga/Calibre-Web guide: 1 prompt, 2 silent, 3 never.
-        kobo_plugin = {
-            enable_virtual_library = true,
-            sync_reading_state = true,
-            enable_auto_sync = true,
-            enable_sync_from_kobo = true,
-            enable_sync_to_kobo = true,
-            sync_from_kobo_newer = 2,
-            sync_from_kobo_older = 3,
-            sync_to_kobo_newer = 2,
-            sync_to_kobo_older = 3,
-            paired_devices = {},
-            enable_bluetooth_auto_resume = false,
-            enable_auto_detection_polling = false,
-            disable_auto_detection_after_connect = true,
-            enable_auto_connect_polling = false,
-            disable_auto_connect_after_connect = true,
-            dismiss_widgets_on_button = true,
-            show_device_ready_notifications = true,
-            enable_drm_decryption = false,
-            drm_cache_dir = "/tmp/kobo.koplugin.cache",
-            virtual_library_cover_path = "",
-        },
+        -- OPDS downloads. A normal folder, so Kobo's own software lists them too.
+        download_dir = "/mnt/onboard/Books",
+        kobo_plugin = S.DEL,   -- kobo.koplugin is gone (profile.sh)
     },
     zenos = {
         -- No brightness schedule: the kindle-pw3 values (10/3) are on the PW3's 0-24

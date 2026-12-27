@@ -1,8 +1,8 @@
 # Sourced by a profile.sh: a Kobo (tested on the Sage, firmware 4.38) with
 # KOReader next to Kobo's own software, started from NickelMenu.
 # Install steps follow the KOReader wiki, "Alternative Manual Installation Method
-# based on NickelMenu". The profile's vendor.lock pins KoboRoot-nickelmenu.tgz,
-# koreader-kobo.zip and kobo-patches.zip. deploy.sh sets $REPO, $PROFILE and $K.
+# based on NickelMenu". The profile's vendor.lock pins KoboRoot-nickelmenu.tgz
+# and koreader-kobo.zip. deploy.sh sets $REPO, $PROFILE and $K.
 # shellcheck shell=sh
 KK_LABEL=KOBOeReader            # USB disk label
 KK_KO_DIR=.adds/koreader        # KOReader folder on the device; plugins go in its plugins/
@@ -49,15 +49,6 @@ kk_platform_install() {
         echo "install KOReader"
         unzip -q -o "$ko" 'koreader/*' -d "$K/.adds/"
         stamp koreader "$ko"
-    fi
-
-    # kobo.koplugin's user patches (startup support for its virtual paths).
-    kp="$REPO/.cache/kobo-patches.zip"
-    if ! stamp_ok kobo-patches "$kp"; then
-        echo "install kobo.koplugin patches"
-        mkdir -p "$K/$KK_KO_DIR/patches"
-        unzip -q -o "$kp" -d "$K/$KK_KO_DIR/patches/"
-        stamp kobo-patches "$kp"
     fi
 
     # Also in copies like "Kobo eReader.conf.calibre", which a NickelMenu item may

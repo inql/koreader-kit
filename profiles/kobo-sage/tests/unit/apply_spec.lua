@@ -30,6 +30,12 @@ describe("kobo-sage config", function()
         assert.is_nil(w.reader.cre_font)   -- the Kindle-only setups (font, battery, owner) are not used
     end)
 
+    it("downloads OPDS books into Books and drops the kobo.koplugin settings", function()
+        local w = apply.wanted({ reader = { kobo_plugin = { sync_reading_state = true } } }, specs)
+        assert.equal("/mnt/onboard/Books", w.reader.download_dir)
+        assert.is_nil(w.reader.kobo_plugin)
+    end)
+
     it("applying twice changes nothing more", function()
         local once = apply.wanted({}, specs)
         assert.same(once, apply.wanted(once, specs))
