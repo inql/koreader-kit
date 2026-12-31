@@ -26,7 +26,7 @@ mkdir -p "$KO/settings/ZenOS"
 printf 'return { ["settings"] = { ["goals"] = { ["daily_target"] = 77 } }, ["presets"] = {}, ["version"] = 1 }\n' > "$KO/settings/ZenOS/home.lua"
 mkdir -p "$KO/plugins/kobo.koplugin" "$KO/patches" "$ROOT/.adds/kk" "$NOTES"
 echo 'return {}' > "$KO/plugins/kobo.koplugin/main.lua"
-for p in 2-kk-hide-folders 2-kobo-virtual-library-startup 2-filemanager-menu-separator 2-readerrolling-position-fix 2-owner-patch; do
+for p in 2-kk-hide-folders 2-kobo-virtual-library-startup 2-filemanager-menu-separator 2-readerrolling-position-fix 2-reader-back 2-owner-patch; do
     echo '-- old' > "$KO/patches/$p.lua"
 done
 echo old > "$ROOT/.adds/kk/kobo-patches.sha256"
@@ -47,8 +47,8 @@ is 'cmp -s "$E/nm-config" "$ROOT/.adds/nm/config"' "owner's NickelMenu config ke
 is 'grep -qx "menu_item:main:KOReader:cmd_spawn:quiet:exec /mnt/onboard/.adds/koreader/koreader.sh" "$ROOT/.adds/nm/koreader"' "NickelMenu entry starts KOReader"
 is '[ -x "$ROOT/.adds/koreader/koreader.sh" ]' "KOReader unzipped into .adds"
 is '[ -f "$ROOT/.adds/koreader/plugins/ink-away.koplugin/main.lua" ]' "Ink Away installed"
-is '[ -f "$KO/plugins/rakuyomi.koplugin/main.lua" ] && [ -f "$KO/plugins/updatesmanager.koplugin/main.lua" ]' "Rakuyomi and Updates Manager installed"
-is '[ ! -e "$KO/plugins/kobo.koplugin" ] && [ ! -e "$ROOT/.adds/kk/kobo-patches.sha256" ] && [ "$(ls "$KO/patches" | tr "\n" " ")" = "2-owner-patch.lua 2-reader-back.lua " ]' "kobo.koplugin and its patches removed, other patches kept"
+is '[ -f "$KO/plugins/rakuyomi.koplugin/main.lua" ] && [ -f "$KO/plugins/updatesmanager.koplugin/main.lua" ] && [ -f "$KO/plugins/appstore.koplugin/main.lua" ]' "Rakuyomi, Updates Manager and App Store installed"
+is '[ ! -e "$KO/plugins/kobo.koplugin" ] && [ ! -e "$ROOT/.adds/kk/kobo-patches.sha256" ] && [ "$(ls "$KO/patches" | tr "\n" " ")" = "2-owner-patch.lua " ]' "kobo.koplugin and patches of older deploys removed, other patches kept"
 is '! grep -q kobo_plugin "$KO/settings.reader.lua"' "kobo.koplugin settings removed"
 is 'grep -q "daily_target\"\] = 77" "$KO/settings/ZenOS/home.lua"' "reading goals on the home screen kept"
 is '[ -f "$NOTES/metadata.epub.lua" ]' "notes on kobo.koplugin books kept"
@@ -75,7 +75,7 @@ tar -xJf .cache/koreader-linux-x86_64.tar.xz -C "$E/desk"
 D=$E/desk/lib/koreader
 sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' "$D/frontend/device.lua"
 # Not Rakuyomi: its server is an ARM program.
-for p in ink-away zenos sudokuplus updatesmanager; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
+for p in ink-away zenos sudokuplus updatesmanager appstore; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
 mkdir -p "$D/patches"; cp "$ROOT"/.adds/koreader/patches/*.lua "$D/patches/"
 mkdir -p "$D/data/dict"; cp -r "$KO"/data/dict/*-* "$D/data/dict/"
 cp "$ROOT/.adds/koreader/settings.reader.lua" "$D/"
@@ -93,6 +93,8 @@ is 'grep -q "zenos-loaded true" "$E/out/log.txt"' "KOReader loads ZenOS"
 is 'grep -qxF "opds-path $ROOT/Books/Test - Tester.epub" "$E/out/log.txt"' "OPDS downloads go to Books"
 is '[ -f "$E/out/home.png" ]' "screenshot of the home screen"
 is 'grep -q "^dict [1-9]" "$E/out/log.txt"' "a Polish word is found in the dictionary"
+is 'grep -q "home-closes-book true" "$E/out/log.txt"' "Home in the top menu closes the book"
+is 'grep -q "appstore-loaded true" "$E/out/log.txt"' "KOReader loads App Store"
 is '[ -f "$E/out/dict.png" ]' "screenshot of a book with the dictionary"
 is 'grep -q "palm true" "$E/out/log.txt"' "Ink Away sees palm rejection on"
 is 'grep -qxF "library $ROOT/Books" "$E/out/log.txt"' "the Library tab opens Books"

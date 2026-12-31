@@ -2,7 +2,7 @@
 # adult ZenOS setup and the Ink Away pen plugin, see profile.lua.
 # shellcheck shell=sh
 . "$REPO/platforms/kobo/platform.sh"
-KK_PLUGINS="zenos sudokuplus ink-away rakuyomi updatesmanager"   # <name>.koplugin.zip from vendor.lock
+KK_PLUGINS="zenos sudokuplus ink-away rakuyomi updatesmanager appstore"   # <name>.koplugin.zip from vendor.lock
 
 kk_install() {
     mkdir -p "$K/Books"   # the library and OPDS downloads (device.books in profile.lua)
