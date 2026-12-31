@@ -121,6 +121,7 @@ device_dir() {
 # KOReader folder $D (relative to $K), setups/<use>/install.sh is sourced for it.
 install_setups() {
     echo "$SETUPS" | while read -r D use; do
+        rm -f "$K/$D/patches/2-reader-back.lua"   # older deploys: "Library" button while reading
         src=$REPO/setups/$use
         if [ -d "$src/patches" ]; then
             mkdir -p "$K/$D/patches"

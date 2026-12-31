@@ -1,6 +1,6 @@
 -- e2e check, installed only into the desktop test KOReader: are ZenOS and Ink Away
--- loaded, with the settings the deploy wrote, and does a book open with the back
--- button and the dictionary? Logs, takes screenshots, then quits.
+-- loaded, with the settings the deploy wrote, and does a book open with the
+-- dictionary, and does Home in the top menu close it? Logs, takes screenshots, then quits.
 local Screen = require("device").screen
 local UIManager = require("ui/uimanager")
 
@@ -62,5 +62,22 @@ end)
 UIManager:scheduleIn(23, function()
     UIManager:forceRePaint()
     Screen:shot(OUT .. "/dict.png")
+    local ReaderUI = require("apps/reader/readerui")
+    local ui = ReaderUI.instance
+    UIManager:close(ui.dictionary.dict_window)
+    UIManager:forceRePaint()
+    Screen:shot(OUT .. "/book.png")
+    ui.menu:onShowMenu()
+    UIManager:forceRePaint()
+    Screen:shot(OUT .. "/book-menu.png")
+    for _, tab in ipairs(ui.menu.tab_item_table) do
+        if tab.id == "zen_library_home" then tab.callback() break end
+    end
+end)
+
+UIManager:scheduleIn(26, function()
+    L("home-closes-book", tostring(require("apps/reader/readerui").instance == nil
+        and require("apps/filemanager/filemanager").instance ~= nil))
+    L("appstore-loaded", tostring(require("pluginloader"):getPluginInstance("appstore") ~= nil))
     UIManager:quit()
 end)

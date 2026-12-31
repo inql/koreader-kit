@@ -33,7 +33,6 @@ and files from earlier deploys stay.
 | `owner` | `private.owner_message` near the bottom of the sleep screen | kindle-pw3 |
 | `font` | Readerly R as the default book font | kindle-pw3, pocketbook-628 |
 | `battery` | Battery warning at 15 %, sleep after 10 idle minutes, Wi-Fi off when idle | kindle-pw3, pocketbook-628 |
-| `reader-back` | "‹ Library" button while reading | kindle-pw3, kobo-sage |
 | `highlights` | Highlights export as Markdown | kindle-pw3, pocketbook-628 |
 | `dictionary` | Polish-English and English-Polish dictionaries | kindle-pw3, kobo-sage |
 | `news` | News downloader into `dev.news`, a News tab in ZenOS | kindle-pw3 |

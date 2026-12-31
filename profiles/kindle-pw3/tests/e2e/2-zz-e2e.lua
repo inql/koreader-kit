@@ -135,17 +135,21 @@ local adult = {
         L("stats-opens", tostring(top.dates ~= nil or (top.text or ""):find("Reading progress") ~= nil))
         UIManager:close(top)
     end },
-    -- Reader: the "Library" button at the top left closes the book.
+    -- Reader: no button over the page; Home in the top menu closes the book.
     { 0, function() ReaderUI:showReader(home_dir() .. "/Fiction/Adult Test Book - Tester.epub") end },
     { 4, function()
         local ui = ReaderUI.instance
-        L("reader-back-shown", tostring(ui ~= nil and ui.view.view_modules.kk_back ~= nil))
+        L("reader-no-button", tostring(ui ~= nil and ui.view.view_modules.kk_back == nil))
         L("reader-font", tostring(ui and ui.font and ui.font.font_face))
         shot("reader")
-        tap(Screen:scaleBySize(20), Screen:scaleBySize(14))
+        local menu = ui.menu
+        menu:onShowMenu()
+        for _, tab in ipairs(menu.tab_item_table) do
+            if tab.id == "zen_library_home" then tab.callback() break end
+        end
     end },
     { 3, function()
-        L("reader-back-closes", tostring(ReaderUI.instance == nil and fm() ~= nil))
+        L("reader-home-closes", tostring(ReaderUI.instance == nil and fm() ~= nil))
         fm():handleEvent(Event:new("KoModeKids")); L("asked-kids")
     end },
 }

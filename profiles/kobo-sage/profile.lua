@@ -5,6 +5,6 @@ return {
         books = "/mnt/onboard/Books",   -- the rest of the storage is in the Files tab
     },
     setups = {
-        { name = "adult", dir = ".adds/koreader", use = { "base", "adult", "reader-back", "dictionary", "pen" } },
+        { name = "adult", dir = ".adds/koreader", use = { "base", "adult", "dictionary", "pen" } },
     },
 }

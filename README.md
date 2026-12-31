@@ -171,8 +171,7 @@ wrong tap is undone by the next deploy, which puts the pinned version back.
   The kids sleep screen shows the total and "Good night!" (kids
   `screensaver_type = "readingprogress"`; the patch answers the core's
   request for the stats widget with the star page).
-- Reader (adult): `adult/2-reader-back.lua` shows a "‹ Library" button at the
-  top left; a tap closes the book and opens the library.
+- Reader (adult): to leave a book, swipe down from the top edge and tap Home.
 - Dictionary (adult): FreeDict English-Polish and Polish-English StarDict packs
   (`vendor.lock`) in `koreader/data/dict`. Hold a word to look it up. Kids mode
   has no dictionary (word selection is off there).
@@ -240,8 +239,9 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
 - ZenOS's Zen Mode is off, so KOReader's own settings, tools and search tabs are in
   the top menu.
 - Manga reads online through Rakuyomi. Its Kindle build is the one for Kobo.
-- Updates Manager can update plugins on the Kobo. The next deploy puts the versions
-  in `vendor.lock` back, so raise the pins there too.
+- App Store installs more plugins on the Kobo; deploys leave those alone. App Store and
+  Updates Manager can also update the plugins in `vendor.lock`, but the next deploy puts
+  the pinned versions back, so raise the pins there too.
 - Books come from OPDS in KOReader (`opds_url` in `config/local.lua`) into `Books/`.
   The NickelMenu item "Rescan books" makes Kobo's own software list new downloads.
   Server with a login: add it once on the Kobo in the OPDS catalog list, with the
@@ -251,8 +251,8 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
   `.adds/`, over the old copy, so settings stay.
 - `ExcludeSyncFolders` is added to `.kobo/Kobo/Kobo eReader.conf` once, so Kobo
   does not list KOReader's files as books.
-- While reading: a "‹ Library" button at the top left, and Polish-English and
-  English-Polish dictionaries (hold a word).
+- While reading: Polish-English and English-Polish dictionaries (hold a word). To
+  leave a book, swipe down from the top edge and tap Home.
 - Ink Away: palm rejection on, a finger scrolls and turns pages (`setups/pen.lua`).
 - Archives install again only when their pinned hash changes (`.adds/kk/*.sha256`).
 - The backup is the whole storage except the cover cache, so Kobo's own
