@@ -5,7 +5,9 @@
 KK_PLUGINS="zenos sudokuplus ink-away rakuyomi updatesmanager appstore"   # <name>.koplugin.zip from vendor.lock
 
 kk_install() {
-    mkdir -p "$K/Books"   # the library and OPDS downloads (device.books in profile.lua)
+    # The library (device.books in profile.lua). OPDS downloads go to Books; "Change folder"
+    # in the download window picks a language folder.
+    mkdir -p "$K/Books/English" "$K/Books/Polish" "$K/Books/Other"
     rm -f "$K/$KK_KO_DIR/patches/2-kk-hide-folders.lua"   # older deploys; the Files tab shows all folders
 
     # Older deploys installed kobo.koplugin and its patches. Notes made on its

@@ -31,11 +31,11 @@ and files from earlier deploys stay.
 | `adult` | Library at `dev.books`, reading gestures, OPDS from `private.opds_url` | all |
 | `kids` | ZenOS lockdown, books tab only, bedtime 21:00-07:00, PIN gesture, stars on the sleep screen | kindle-pw3 |
 | `owner` | `private.owner_message` near the bottom of the sleep screen | kindle-pw3 |
-| `font` | Readerly R as the default book font | kindle-pw3, pocketbook-628 |
-| `battery` | Battery warning at 15 %, sleep after 10 idle minutes, Wi-Fi off when idle | kindle-pw3, pocketbook-628 |
-| `highlights` | Highlights export as Markdown | kindle-pw3, pocketbook-628 |
+| `font` | Readerly R as the default book font | all |
+| `battery` | Battery warning at 15 %, sleep after 10 idle minutes, Wi-Fi off when idle | all |
+| `highlights` | Highlights export as Markdown | all |
 | `dictionary` | Polish-English and English-Polish dictionaries | kindle-pw3, kobo-sage |
-| `news` | News downloader into `dev.news`, a News tab in ZenOS | kindle-pw3 |
+| `news` | News downloader into `dev.news`, a News tab in ZenOS | kindle-pw3, kobo-sage |
 | `pen` | Ink Away palm rejection, a finger scrolls | kobo-sage |
 
 The kids setup needs the PIN pad and mode switch, which only the Kindle has so far

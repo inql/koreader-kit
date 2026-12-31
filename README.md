@@ -233,7 +233,7 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
 - NickelMenu `KoboRoot.tgz` goes to `.kobo/`; Kobo installs it on the next
   restart after eject. `.adds/nm/koreader` adds KOReader to the main menu.
   These Kobo steps live in `platforms/kobo/platform.sh`.
-- Bottom tabs: Library (`Books/`), Authors, Series, Home, Continue, Manga, Files (the
+- Bottom tabs: Library (`Books/`), Authors, Series, Home, Manga, News, Files (the
   whole storage, with Kobo's notebook and export folders). No favourites, no quote on
   the home screen.
 - ZenOS's Zen Mode is off, so KOReader's own settings, tools and search tabs are in
@@ -253,6 +253,12 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
   does not list KOReader's files as books.
 - While reading: Polish-English and English-Polish dictionaries (hold a word). To
   leave a book, swipe down from the top edge and tap Home.
+- `Books/` has English, Polish and Other folders. An OPDS download goes to the folder
+  that "Change folder" in the download window last picked; a deploy sets it back to `Books/`.
+- Light by the clock, 07:00 and 21:00 (the Sage has no light sensor): brightness 12 and 6
+  of 100, warmth 0 and 6 of 10, in `config/adult.lua`. A deploy puts these values back.
+- No auto rotation (`input_ignore_gsensor`).
+- Also the shared `font`, `battery`, `highlights` and `news` setups; news is saved in `News/`.
 - Ink Away: palm rejection on, a finger scrolls and turns pages (`setups/pen.lua`).
 - Archives install again only when their pinned hash changes (`.adds/kk/*.sha256`).
 - The backup is the whole storage except the cover cache, so Kobo's own
