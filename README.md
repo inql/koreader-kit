@@ -5,7 +5,7 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 | Profile | Device |
 |---|---|
 | `kindle-pw3` | Jailbroken Kindle Paperwhite 3: an adult mode and a locked kids mode, both on ZenOS, switched in the app with a PIN |
-| `kobo-sage` | Kobo Sage: KOReader + NickelMenu next to Kobo's software, Ink Away pen plugin with palm rejection |
+| `kobo-sage` | Kobo Sage: KOReader + NickelMenu next to Kobo's software, Ink Away pen plugin with palm rejection, online manga |
 | `pocketbook-628` | PocketBook Touch Lux 5: KOReader with the adult ZenOS setup (not tried on a device yet) |
 
 ## Layout
@@ -234,6 +234,14 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
 - NickelMenu `KoboRoot.tgz` goes to `.kobo/`; Kobo installs it on the next
   restart after eject. `.adds/nm/koreader` adds KOReader to the main menu.
   These Kobo steps live in `platforms/kobo/platform.sh`.
+- Bottom tabs: Library (`Books/`), Authors, Series, Home, Continue, Manga, Files (the
+  whole storage, with Kobo's notebook and export folders). No favourites, no quote on
+  the home screen.
+- ZenOS's Zen Mode is off, so KOReader's own settings, tools and search tabs are in
+  the top menu.
+- Manga reads online through Rakuyomi. Its Kindle build is the one for Kobo.
+- Updates Manager can update plugins on the Kobo. The next deploy puts the versions
+  in `vendor.lock` back, so raise the pins there too.
 - Books come from OPDS in KOReader (`opds_url` in `config/local.lua`) into `Books/`.
   The NickelMenu item "Rescan books" makes Kobo's own software list new downloads.
   Server with a login: add it once on the Kobo in the OPDS catalog list, with the

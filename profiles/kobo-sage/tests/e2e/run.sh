@@ -22,9 +22,11 @@ echo book > "$ROOT/Workbook.pdf"
 echo cover > "$ROOT/.kobo-images/cover.parsed"
 # What an older deploy left: kobo.koplugin, its patches and settings, and notes on one of its books.
 KO=$ROOT/.adds/koreader; NOTES=$KO/docsettings/mnt/onboard/.kobo/kepub/book1.sdr
+mkdir -p "$KO/settings/ZenOS"
+printf 'return { ["settings"] = { ["goals"] = { ["daily_target"] = 77 } }, ["presets"] = {}, ["version"] = 1 }\n' > "$KO/settings/ZenOS/home.lua"
 mkdir -p "$KO/plugins/kobo.koplugin" "$KO/patches" "$ROOT/.adds/kk" "$NOTES"
 echo 'return {}' > "$KO/plugins/kobo.koplugin/main.lua"
-for p in 2-kobo-virtual-library-startup 2-filemanager-menu-separator 2-readerrolling-position-fix 2-owner-patch; do
+for p in 2-kk-hide-folders 2-kobo-virtual-library-startup 2-filemanager-menu-separator 2-readerrolling-position-fix 2-owner-patch; do
     echo '-- old' > "$KO/patches/$p.lua"
 done
 echo old > "$ROOT/.adds/kk/kobo-patches.sha256"
@@ -45,8 +47,10 @@ is 'cmp -s "$E/nm-config" "$ROOT/.adds/nm/config"' "owner's NickelMenu config ke
 is 'grep -qx "menu_item:main:KOReader:cmd_spawn:quiet:exec /mnt/onboard/.adds/koreader/koreader.sh" "$ROOT/.adds/nm/koreader"' "NickelMenu entry starts KOReader"
 is '[ -x "$ROOT/.adds/koreader/koreader.sh" ]' "KOReader unzipped into .adds"
 is '[ -f "$ROOT/.adds/koreader/plugins/ink-away.koplugin/main.lua" ]' "Ink Away installed"
-is '[ ! -e "$KO/plugins/kobo.koplugin" ] && [ ! -e "$ROOT/.adds/kk/kobo-patches.sha256" ] && [ "$(ls "$KO/patches" | tr "\n" " ")" = "2-kk-hide-folders.lua 2-owner-patch.lua 2-reader-back.lua " ]' "kobo.koplugin and its patches removed, other patches kept"
+is '[ -f "$KO/plugins/rakuyomi.koplugin/main.lua" ] && [ -f "$KO/plugins/updatesmanager.koplugin/main.lua" ]' "Rakuyomi and Updates Manager installed"
+is '[ ! -e "$KO/plugins/kobo.koplugin" ] && [ ! -e "$ROOT/.adds/kk/kobo-patches.sha256" ] && [ "$(ls "$KO/patches" | tr "\n" " ")" = "2-owner-patch.lua 2-reader-back.lua " ]' "kobo.koplugin and its patches removed, other patches kept"
 is '! grep -q kobo_plugin "$KO/settings.reader.lua"' "kobo.koplugin settings removed"
+is 'grep -q "daily_target\"\] = 77" "$KO/settings/ZenOS/home.lua"' "reading goals on the home screen kept"
 is '[ -f "$NOTES/metadata.epub.lua" ]' "notes on kobo.koplugin books kept"
 is 'grep -qx "menu_item:main:Rescan books:nickel_misc:rescan_books" "$ROOT/.adds/nm/koreader"' "NickelMenu entry rescans books"
 is '[ -f "$KO/data/dict/pol-eng/.kk-sha256" ] && [ -f "$KO/data/dict/eng-pol/.kk-sha256" ]' "Polish and English dictionaries installed"
@@ -70,14 +74,16 @@ is 'KK_ROOT=$ROOT ./deploy.sh kobo-sage --check | grep -q "up to date"' "--check
 tar -xJf .cache/koreader-linux-x86_64.tar.xz -C "$E/desk"
 D=$E/desk/lib/koreader
 sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' "$D/frontend/device.lua"
-for p in ink-away zenos sudokuplus; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
+# Not Rakuyomi: its server is an ARM program.
+for p in ink-away zenos sudokuplus updatesmanager; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
 mkdir -p "$D/patches"; cp "$ROOT"/.adds/koreader/patches/*.lua "$D/patches/"
 mkdir -p "$D/data/dict"; cp -r "$KO"/data/dict/*-* "$D/data/dict/"
 cp "$ROOT/.adds/koreader/settings.reader.lua" "$D/"
 cp -r "$ROOT/.adds/koreader/settings" "$D/"
-sed -i "s|/mnt/onboard|$ROOT|g" "$D/settings.reader.lua"
+sed -i "s|/mnt/onboard|$ROOT|g" "$D/settings.reader.lua" "$D/settings/ZenOS/config.lua"
 mkdir -p "$ROOT/Aso, Haro" "$ROOT/My Notebooks" "$ROOT/Exported Annotations" "$ROOT/Exported Notebooks" "$ROOT/fonts"
 sh profiles/kindle-pw3/tests/e2e/make_epub.sh "$ROOT/Aso, Haro/Test Book - Tester.epub" "Test Book"
+sh profiles/kindle-pw3/tests/e2e/make_epub.sh "$ROOT/Books/Library Book - Tester.epub" "Library Book"
 mkdir -p "$D/patches"; cp "$T/e2e/2-zz-e2e.lua" "$D/patches/"
 (cd "$D" && KO_HOME=$D KK_E2E_OUT=$E/out KK_E2E_BOOK="$ROOT/Aso, Haro/Test Book - Tester.epub" SDL_VIDEODRIVER=offscreen \
     EMULATE_READER_W=1440 EMULATE_READER_H=1920 EMULATE_READER_DPI=300 \
@@ -89,8 +95,10 @@ is '[ -f "$E/out/home.png" ]' "screenshot of the home screen"
 is 'grep -q "^dict [1-9]" "$E/out/log.txt"' "a Polish word is found in the dictionary"
 is '[ -f "$E/out/dict.png" ]' "screenshot of a book with the dictionary"
 is 'grep -q "palm true" "$E/out/log.txt"' "Ink Away sees palm rejection on"
-is '[ "$(grep -c "^show-dir .* false$" "$E/out/log.txt")" = 4 ]' "Kobo's notebook, export and fonts folders hidden"
-is 'grep -q "^show-dir Aso, Haro true$" "$E/out/log.txt"' "book folders still shown"
+is 'grep -qxF "library $ROOT/Books" "$E/out/log.txt"' "the Library tab opens Books"
+is 'grep -qxF "files $ROOT" "$E/out/log.txt"' "the Files tab opens the whole storage"
+is '[ "$(grep -c "^file-row " "$E/out/log.txt")" -ge 6 ]' "the Files tab lists the notebook, export and fonts folders"
+is 'grep -q "^menu .*setting.*tools" "$E/out/log.txt"' "KOReader's settings and tools are in the top menu"
 if grep -a -E "stack traceback|ERROR " "$E/out/koreader.txt" | grep -v -E "MESA|dri2|^stack traceback:$" | head -5 | grep .; then
     bad "no Lua errors"
 else

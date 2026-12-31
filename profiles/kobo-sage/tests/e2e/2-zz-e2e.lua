@@ -15,16 +15,39 @@ UIManager:scheduleIn(6, function()
     L("palm", tostring(G_reader_settings:readSetting("inkaway_palm_reject")))
     L("finger", tostring(G_reader_settings:readSetting("inkaway_finger_mode")))
     L("opds-path", tostring(require("opdsbrowser"):getLocalDownloadPath("Test - Tester", "epub")))
-    local FileChooser = require("ui/widget/filechooser")
-    for _, d in ipairs({ "My Notebooks", "Exported Annotations", "Exported Notebooks", "fonts", "Aso, Haro" }) do
-        L("show-dir", d, tostring(FileChooser:show_dir(d)))
-    end
     UIManager:forceRePaint()
     Screen:shot(OUT .. "/home.png")
-    require("apps/reader/readerui"):showReader(os.getenv("KK_E2E_BOOK"))
+end)
+
+local function shot_tab(id, name)
+    local fm = require("apps/filemanager/filemanager").instance
+    rawget(_G, "__ZEN_UI_NAVBAR_OPEN_TAB")(id)
+    UIManager:forceRePaint()
+    Screen:shot(OUT .. "/" .. name .. ".png")
+    return fm
+end
+
+UIManager:scheduleIn(8, function() L("library", shot_tab("books", "library").file_chooser.path) end)
+
+UIManager:scheduleIn(10, function()
+    local fm = shot_tab("folder", "files")
+    L("files", fm.file_chooser.path)
+    for _, item in ipairs(fm.file_chooser.item_table) do L("file-row", item.text) end
+    fm.menu:onShowMenu()
+    local ids = {}
+    for _, tab in ipairs(fm.menu.tab_item_table) do ids[#ids + 1] = tostring(tab.id or tab.icon) end
+    L("menu", table.concat(ids, " "))
 end)
 
 UIManager:scheduleIn(12, function()
+    local fm = require("apps/filemanager/filemanager").instance
+    UIManager:forceRePaint()
+    Screen:shot(OUT .. "/menu.png")
+    fm.menu:onCloseFileManagerMenu()
+    require("apps/reader/readerui"):showReader(os.getenv("KK_E2E_BOOK"))
+end)
+
+UIManager:scheduleIn(18, function()
     local dict = require("apps/reader/readerui").instance.dictionary
     local show = dict.showDict
     function dict:showDict(word, results, ...)
@@ -36,7 +59,7 @@ UIManager:scheduleIn(12, function()
     dict:onLookupWord("dom")
 end)
 
-UIManager:scheduleIn(17, function()
+UIManager:scheduleIn(23, function()
     UIManager:forceRePaint()
     Screen:shot(OUT .. "/dict.png")
     UIManager:quit()

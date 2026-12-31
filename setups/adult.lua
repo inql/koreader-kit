@@ -17,6 +17,8 @@ return {
         pinch_gesture = S.DEL,
         spread_gesture = S.DEL,
     },
+    -- KOReader's gesture menu fails when this key is missing (a fresh KOReader).
+    gestures_whole = { custom_multiswipes = {} },
     zenos = {
         opds = { default_url = private.opds_url, large_covers = true },
         quick_settings = {

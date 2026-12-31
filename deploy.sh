@@ -94,7 +94,7 @@ plugin_plan() {
 check_files() {
     luajit "$REPO/tools/apply.lua" "$PROFILE" --dirs | while IFS= read -r d; do
         for f in settings.reader.lua settings/gestures.lua settings/ZenOS/config.lua; do echo "$K/$d/$f"; done
-        for f in "$K/$d"/patches/*.lua "$K/$d"/kk/*.lua; do [ ! -f "$f" ] || echo "$f"; done
+        for f in "$K/$d"/patches/*.lua "$K/$d"/kk/*.lua "$K/$d/settings/ZenOS/home.lua"; do [ ! -f "$f" ] || echo "$f"; done
     done
     echo "$PLAN" | while read -r id _ _ act; do
         case $act in install|update|keep) echo "$K/$KK_KO_DIR/plugins/$id.koplugin/main.lua" ;; esac
