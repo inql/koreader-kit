@@ -29,6 +29,8 @@ end
 
 UIManager:scheduleIn(8, function() L("library", shot_tab("books", "library").file_chooser.path) end)
 
+UIManager:scheduleIn(9, function() L("news", shot_tab("news", "news").file_chooser.path) end)
+
 UIManager:scheduleIn(10, function()
     local fm = shot_tab("folder", "files")
     L("files", fm.file_chooser.path)
@@ -48,7 +50,9 @@ UIManager:scheduleIn(12, function()
 end)
 
 UIManager:scheduleIn(18, function()
-    local dict = require("apps/reader/readerui").instance.dictionary
+    local ui = require("apps/reader/readerui").instance
+    L("reader-font", tostring(ui.font.font_face))
+    local dict = ui.dictionary
     local show = dict.showDict
     function dict:showDict(word, results, ...)
         local found = 0

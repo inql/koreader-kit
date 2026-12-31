@@ -33,6 +33,9 @@ echo old > "$ROOT/.adds/kk/kobo-patches.sha256"
 echo 'return {}' > "$NOTES/metadata.epub.lua"
 printf 'return { ["kobo_plugin"] = { ["sync_reading_state"] = true }, ["lastfile"] = "KOBO_VIRTUAL://book1/Book.epub", ["lastdir"] = "/mnt/onboard/Kobo Library" }\n' > "$KO/settings.reader.lua"
 
+printf 'return { news_feeds = { { "https://example.org/feed/", limit = 1 } } }\n' > "$E/local.lua"
+export KK_LOCAL=$E/local.lua   # not the developer's own local.lua
+
 fail=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fail=1; }
@@ -54,6 +57,8 @@ is 'grep -q "daily_target\"\] = 77" "$KO/settings/ZenOS/home.lua"' "reading goal
 is '[ -f "$NOTES/metadata.epub.lua" ]' "notes on kobo.koplugin books kept"
 is 'grep -qx "menu_item:main:Rescan books:nickel_misc:rescan_books" "$ROOT/.adds/nm/koreader"' "NickelMenu entry rescans books"
 is '[ -f "$KO/data/dict/pol-eng/.kk-sha256" ] && [ -f "$KO/data/dict/eng-pol/.kk-sha256" ]' "Polish and English dictionaries installed"
+is '[ -d "$ROOT/Books/English" ] && [ -d "$ROOT/Books/Polish" ] && [ -d "$ROOT/Books/Other" ]' "language folders in Books"
+is 'grep -q "example.org/feed" "$ROOT/News/feed_config.lua" && grep -q "/mnt/onboard/News/" "$KO/settings/news_settings.lua"' "news feeds from local.lua, saved into News"
 is '[ "$(grep -c "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf")" = 1 ]' "ExcludeSyncFolders added once"
 is '[ "$(grep -c "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf.komga")" = 1 ]' "ExcludeSyncFolders in the .komga copy too"
 is '! grep -q "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf_bck"' "conf_bck backup left alone"
@@ -98,6 +103,8 @@ is 'grep -q "appstore-loaded true" "$E/out/log.txt"' "KOReader loads App Store"
 is '[ -f "$E/out/dict.png" ]' "screenshot of a book with the dictionary"
 is 'grep -q "palm true" "$E/out/log.txt"' "Ink Away sees palm rejection on"
 is 'grep -qxF "library $ROOT/Books" "$E/out/log.txt"' "the Library tab opens Books"
+is 'grep -qxF "news $ROOT/News" "$E/out/log.txt"' "the News tab opens News"
+is 'grep -q "reader-font Readerly R" "$E/out/log.txt"' "a new book opens in Readerly R"
 is 'grep -qxF "files $ROOT" "$E/out/log.txt"' "the Files tab opens the whole storage"
 is '[ "$(grep -c "^file-row " "$E/out/log.txt")" -ge 6 ]' "the Files tab lists the notebook, export and fonts folders"
 is 'grep -q "^menu .*setting.*tools" "$E/out/log.txt"' "KOReader's settings and tools are in the top menu"

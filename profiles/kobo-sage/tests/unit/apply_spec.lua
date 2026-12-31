@@ -24,10 +24,11 @@ describe("kobo-sage config", function()
         assert.equal(1, #qs.custom_buttons)
         assert.equal("cb_sudoku", qs.custom_buttons[1].id)
         assert.is_nil(w.zenos.features.lockdown_mode)
-        assert.is_nil(w.zenos.features.brightness_schedule)   -- Kindle values are on a 0-24 scale
         assert.equal("/mnt/onboard/Books", w.reader.home_dir)
         assert.same({ night_mode = true }, w.gestures.gesture_fm.tap_left_bottom_corner)
-        assert.is_nil(w.reader.cre_font)   -- the Kindle-only setups (font, battery, owner) are not used
+        assert.equal("Readerly R", w.reader.cre_font)
+        assert.is_true(w.reader.exporter.markdown.enabled)
+        assert.equal(600, w.reader.auto_suspend_timeout_seconds)
     end)
 
     it("downloads OPDS books into Books and drops the kobo.koplugin settings", function()
@@ -41,9 +42,26 @@ describe("kobo-sage config", function()
         assert.is_false(w.zenos.features.zen_mode)
         local nav = w.zenos.navbar
         assert.is_false(nav.show_tabs.favorites)
-        assert.is_true(nav.show_tabs.folder and nav.show_tabs.manga and nav.show_tabs.continue)
+        assert.is_true(nav.show_tabs.folder and nav.show_tabs.manga and nav.show_tabs.news)
         assert.equal("/mnt/onboard", nav.folder_path)
-        assert.same({ "books", "authors", "series", "home", "continue", "manga", "folder" }, nav.tab_order)
+        assert.same({ "books", "authors", "series", "home", "manga", "news", "folder" }, nav.tab_order)
+        local shown = 0
+        for _, on in pairs(nav.show_tabs) do if on then shown = shown + 1 end end
+        assert.is_true(shown <= 7)   -- ZenOS leaves out the rest
+    end)
+
+    it("changes the light by the clock and does not rotate by itself", function()
+        local w = apply.wanted({}, specs)
+        assert.is_true(w.reader.input_ignore_gsensor)
+        assert.is_true(w.zenos.features.brightness_schedule and w.zenos.features.warmth_schedule)
+        local warmth = w.zenos.warmth_schedule
+        assert.is_true(warmth.day_value <= 10 and warmth.night_value <= 10)   -- the Sage's warmth scale
+    end)
+
+    it("saves news outside the library", function()
+        local w = apply.wanted({}, specs)
+        assert.equal("/mnt/onboard/News/", w.news.custom_dl_dir)
+        assert.equal("/mnt/onboard/News", w.zenos.navbar.news_folder)
     end)
 
     it("drops the home screen quote and keeps the reading goals", function()

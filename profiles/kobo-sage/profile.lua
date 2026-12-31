@@ -3,8 +3,10 @@
 return {
     device = {   -- paths on the Kobo, for the setups
         books = "/mnt/onboard/Books",   -- the rest of the storage is in the Files tab
+        news = "/mnt/onboard/News",
     },
     setups = {
-        { name = "adult", dir = ".adds/koreader", use = { "base", "adult", "dictionary", "pen" } },
+        { name = "adult", dir = ".adds/koreader",
+          use = { "base", "font", "battery", "adult", "highlights", "dictionary", "news", "pen" } },
     },
 }
