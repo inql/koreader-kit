@@ -2,7 +2,7 @@
 -- (setups/<name>.lua) in order, then config/common.lua and config/<name>.lua.
 return {
     device = {   -- paths on the Kobo, for the setups
-        books = "/mnt/onboard",   -- Kobo keeps books in the storage root
+        books = "/mnt/onboard/Books",   -- the rest of the storage is in the Files tab
     },
     setups = {
         { name = "adult", dir = ".adds/koreader", use = { "base", "adult", "reader-back", "dictionary", "pen" } },

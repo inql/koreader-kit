@@ -2,12 +2,11 @@
 # adult ZenOS setup and the Ink Away pen plugin, see profile.lua.
 # shellcheck shell=sh
 . "$REPO/platforms/kobo/platform.sh"
-KK_PLUGINS="zenos sudokuplus ink-away"   # <name>.koplugin.zip from vendor.lock
+KK_PLUGINS="zenos sudokuplus ink-away rakuyomi updatesmanager"   # <name>.koplugin.zip from vendor.lock
 
 kk_install() {
-    mkdir -p "$K/$KK_KO_DIR/patches"
-    cp "$PROFILE"/device/patches/*.lua "$K/$KK_KO_DIR/patches/"
-    mkdir -p "$K/Books"   # OPDS downloads (download_dir in config/adult.lua)
+    mkdir -p "$K/Books"   # the library and OPDS downloads (device.books in profile.lua)
+    rm -f "$K/$KK_KO_DIR/patches/2-kk-hide-folders.lua"   # older deploys; the Files tab shows all folders
 
     # Older deploys installed kobo.koplugin and its patches. Notes made on its
     # books stay in koreader/docsettings.
