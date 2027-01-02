@@ -6,6 +6,6 @@ return {
     },
     setups = {
         { name = "adult", dir = "applications/koreader",
-          use = { "base", "zenos", "font", "battery", "adult", "zenos-library", "highlights" } },
+          use = { "base", "home", "font", "battery", "adult", "highlights" } },
     },
 }

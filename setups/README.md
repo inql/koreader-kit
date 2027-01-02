@@ -28,13 +28,13 @@ and files from earlier deploys stay.
 | Setup | What | Used by |
 |---|---|---|
 | `base` | File manager start, home folder locked, no quickstart | all |
-| `home` | Our own home screen (`plugins/kkhome.koplugin`): News and Files tiles, ZenOS off | kobo-sage |
-| `zenos` | ZenOS home screen with night mode at 21:00 | kindle-pw3, pocketbook-628 |
-| `zenos-library` | ZenOS for adults: OPDS from `private.opds_url`, Controls buttons, News tab | kindle-pw3, pocketbook-628 |
+| `home` | Our own home screen (`plugins/kkhome.koplugin`): News and Files tiles; removes ZenOS | kobo-sage, pocketbook-628 |
+| `zenos` | ZenOS home screen with night mode at 21:00 | kindle-pw3 |
+| `zenos-library` | ZenOS for adults: OPDS from `private.opds_url`, Controls buttons, News tab | kindle-pw3 |
 | `adult` | Library at `dev.books`, reading gestures | all |
 | `kids` | ZenOS lockdown, books tab only, bedtime 21:00-07:00, PIN gesture, stars on the sleep screen | kindle-pw3 |
 | `owner` | `private.owner_message` near the bottom of the sleep screen | kindle-pw3 |
-| `font` | Readerly R as the default book font | all |
+| `font` | Readerly R as the default book font, with its files | all |
 | `battery` | Battery warning at 15 %, sleep after 10 idle minutes, Wi-Fi off when idle | all |
 | `highlights` | Highlights export as Markdown | all |
 | `dictionary` | Polish-English and English-Polish dictionaries | kindle-pw3, kobo-sage |

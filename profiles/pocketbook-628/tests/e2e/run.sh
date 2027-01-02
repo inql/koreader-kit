@@ -27,7 +27,8 @@ sleep 1   # backups are named by the second
 KK_ROOT=$ROOT KK_BACKUP_DIR=$E/backup ./deploy.sh pocketbook-628 --no-eject >"$E/out/deploy2.txt" 2>&1 || bad "second deploy exits 0"
 
 is '[ -f "$ROOT/applications/koreader.app" ] && [ -f "$ROOT/system/bin/koreader.app" ] && [ -f "$KO/reader.lua" ]' "KOReader unzipped into applications and system"
-is '[ -f "$KO/plugins/zenos.koplugin/main.lua" ]' "ZenOS installed"
+is '[ -f "$KO/plugins/kkhome.koplugin/main.lua" ] && [ ! -e "$KO/plugins/zenos.koplugin" ]' "our home screen installed, without ZenOS"
+is '[ "$(find "$KO/fonts/readerly" -name "Readerly_R-*.ttf" | wc -l)" = 4 ]' "the Readerly R font is installed"
 is '[ -d "$ROOT/Books" ]' "Books folder made"
 is '[ "$(cat "$ROOT/system/config/extensions.cfg" "$ROOT/applications/other.app" | tr "\n" " ")" = "cfg app " ]' "PocketBook's own files kept"
 is 'grep -q "^install KOReader" "$E/out/deploy1.txt" && ! grep -q "^install" "$E/out/deploy2.txt"' "second deploy installs nothing again"
@@ -40,17 +41,19 @@ is 'KK_ROOT=$ROOT ./deploy.sh pocketbook-628 --check | grep -q "up to date"' "--
 tar -xJf .cache/koreader-linux-x86_64.tar.xz -C "$E/desk"
 D=$E/desk/lib/koreader
 sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' "$D/frontend/device.lua"
-cp -r "$KO/plugins/zenos.koplugin" "$D/plugins/"
+cp -r "$KO/plugins/kkhome.koplugin" "$D/plugins/"
 mkdir -p "$D/patches"; cp "$KO"/patches/*.lua $T/e2e/2-zz-e2e.lua "$D/patches/"
 cp "$KO/settings.reader.lua" "$D/"
 cp -r "$KO/settings" "$D/"
-sed -i "s|/mnt/ext1|$ROOT|g" "$D/settings.reader.lua"
+sed -i "s|/mnt/ext1|$ROOT|g; s|^return {|return { color_rendering = false,|" "$D/settings.reader.lua"   # no message about color on the desktop
 sh profiles/kindle-pw3/tests/e2e/make_epub.sh "$ROOT/Novels/Test Book - Tester.epub" "Test Book"
 (cd "$D" && KO_HOME=$D KK_E2E_OUT=$E/out SDL_VIDEODRIVER=offscreen \
     SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000 \
     EMULATE_READER_W=758 EMULATE_READER_H=1024 EMULATE_READER_DPI=212 \
     timeout 60 ./koreader.sh >"$E/out/koreader.txt" 2>&1) || true
-is 'grep -q "zenos-loaded true" "$E/out/log.txt"' "KOReader loads ZenOS"
+is 'grep -q "^home kkhome$" "$E/out/log.txt"' "KOReader starts with our home screen"
+is 'grep -q "^sleep-button false$" "$E/out/log.txt"' "no Sleep button, which would power the PocketBook off"
+is 'grep -qxF "library $ROOT" "$E/out/log.txt"' "Folders in the library opens the storage"
 is 'grep -qxF "opds-path $ROOT/Books/Test - Tester.epub" "$E/out/log.txt"' "OPDS downloads go to Books"
 is '[ "$(grep -c "^show-dir .* false$" "$E/out/log.txt")" = 2 ] && grep -q "^show-dir Books true$" "$E/out/log.txt"' "applications and system hidden, book folders shown"
 is '[ -f "$E/out/home.png" ] && [ -f "$E/out/library.png" ]' "screenshots of Home and Library"

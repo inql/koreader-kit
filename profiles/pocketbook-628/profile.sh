@@ -1,8 +1,9 @@
 # Sourced by deploy.sh and tools/preview.sh. PocketBook Touch Lux 5 (PB628):
-# the adult ZenOS setup, see profile.lua.
+# the adult setup on our own home screen, see profile.lua.
 # shellcheck shell=sh
 . "$REPO/platforms/pocketbook/platform.sh"
-KK_PLUGINS="zenos"   # <name>.koplugin.zip from vendor.lock
+KK_OWN_PLUGINS="kkhome"   # from plugins/ in this repo
+KK_PLUGINS=""
 
 kk_install() {
     mkdir -p "$K/$KK_KO_DIR/patches"
