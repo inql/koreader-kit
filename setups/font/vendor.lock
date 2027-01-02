@@ -1,0 +1,3 @@
+# name  url  sha256   (tools/fetch.sh downloads into .cache/ and checks the hash)
+# Only for its fonts/readerly: "Readerly R", a build of Readerly (SIL OFL 1.1) that has no download of its own.
+readerly-r.zip  https://github.com/xZenLabs/zen-os/releases/download/v4.4.1/zenos.koplugin.zip  4862a84158fe7fd7e75c67070e5b5258151d8f82ac4ffa84e853d5abd61f0483
