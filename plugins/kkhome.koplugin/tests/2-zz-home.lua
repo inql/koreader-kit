@@ -21,10 +21,12 @@ local function shot(n)
     UIManager:forceRePaint()
     Screen:shot(OUT .. "/" .. n .. ".png")
 end
-local function tap(x, y)
-    UIManager:sendEvent(Event:new("Gesture", { ges = "tap", time = require("ui/time").now(),
-        pos = Geom:new{ x = x, y = y, w = 0, h = 0 } }))
+local function point(x, y) return Geom:new{ x = x, y = y, w = 0, h = 0 } end
+local function gesture(ges, pos, direction, end_pos)
+    UIManager:sendEvent(Event:new("Gesture", { ges = ges, time = require("ui/time").now(), pos = pos,
+        direction = direction, end_pos = end_pos }))
 end
+local function tap(x, y) gesture("tap", point(x, y)) end
 -- Every widget below `w` for which `want` is true.
 local function find(w, want, out)
     out = out or {}
@@ -43,6 +45,16 @@ local function tap_text(s)
         end
     end
     L("no-tap", s)
+end
+-- The point at a share of the width of the brightness bar.
+local function on_bar(share)
+    local d = find(top(), function(w) return w.light and w.set end)[1].dimen
+    return point(d.x + d.w * share, d.y + d.h / 2)
+end
+local function lights()
+    local out = {}
+    for _, bar in ipairs(find(top(), function(w) return w.light and w.set end)) do out[#out + 1] = tostring(bar.light.get()) end
+    return table.concat(out, " ")
 end
 -- Close whatever an app opened, back to the page below it.
 local function close_to(page)
@@ -75,15 +87,48 @@ local steps = {
     end },
     { 1, function() tap(Screen:getWidth() / 2, 5) end },
     { 1, function()
+        L("panel", name(top()))
+        L("lights", lights())
+        shot("5-panel")
+        gesture("tap", on_bar(0.3))
+        tap_text("+")
+        L("after-bar", lights())
+        gesture("pan", on_bar(0.4), "east")
+        gesture("pan", on_bar(0.5), "east")
+        gesture("pan_release", on_bar(0.5))
+        L("after-drag", lights())
+        tap_text("Night")
+    end },
+    { 2, function()
+        L("night", tostring(G_reader_settings:isTrue("night_mode")), name(top()))
+        shot("6-panel-night")
+        tap_text("Night")
+    end },
+    { 1, function() L("day", tostring(G_reader_settings:isTrue("night_mode"))); tap_text("Wi-Fi") end },
+    { 4, function()
+        L("wifi", tostring(require("ui/network/manager"):isWifiOn()))
+        shot("7-panel-wifi-off")
+        tap(Screen:getWidth() / 2, Screen:getHeight() - 20)
+    end },
+    { 1, function() L("panel-closed", name(top())); tap(Screen:getWidth() / 2, 5) end },
+    { 1, function() tap_text("Settings") end },
+    { 1, function()
         L("menu", tostring(fm().menu.menu_container ~= nil))
-        shot("5-menu")
         fm().menu:onCloseFileManagerMenu()
         tap_text("Library")
     end },
-    { 1, function() L("library", name(top())); shot("6-library"); fm().title_bar.left_button.callback() end },
+    { 1, function() L("library", name(top())); shot("8-library"); fm().title_bar.left_button.callback() end },
     { 1, function() L("house", name(top())); tap_text("0%") end },
     { 5, function()
         L("book", reader() and reader().document.file or "none")
+        UIManager:sendEvent(Event:new("KKPanel"))   -- as the gesture does
+    end },
+    { 1, function()
+        L("panel-in-book", name(top()))
+        shot("9-book")
+        gesture("pan", on_bar(0.9), "north")
+        gesture("swipe", on_bar(0.9), "north", point(on_bar(0.9).x, 10))
+        L("book-again", tostring(top() == reader()), tostring(require("device"):getPowerDevice():frontlightIntensity()))
         reader():onHome()   -- "File browser" in the reader's menu
     end },
     { 3, function()
@@ -91,7 +136,7 @@ local steps = {
         local progress = find(top(), function(w) return w.text and (w.text:match("^%d+%%$") or w.text == "Finished") end)
         for i, w in ipairs(progress) do progress[i] = w.text end
         L("order", table.concat(progress, " "))
-        shot("7-after-book")
+        shot("10-after-book")
         UIManager:quit()
     end },
 }

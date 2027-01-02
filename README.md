@@ -89,6 +89,9 @@ the library, and does not need ZenOS. No profile installs it yet.
 ./plugins/kkhome.koplugin/tests/run.sh kobo-sage --open   # try it in a window (also kindle-pw3, pocketbook-628)
 ```
 
+- A tap or swipe down at the top opens a panel: Wi-Fi, night mode, sleep, KOReader's
+  settings, brightness and warmth. It shows only what the device has. The action
+  "Quick panel" opens it from a gesture, also in a book.
 - `apps.lua` lists the apps. An app shows up only when its plugin is installed.
 - The setting `kkhome = { row = { "sudoku", "notes" } }` picks the apps in the row.
 - Sizes and text rules are in `model.lua`, with unit tests in `tests/model_spec.lua`.

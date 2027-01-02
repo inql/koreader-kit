@@ -63,7 +63,7 @@ function M.layout(w, h)
         clock_font = px(17), date_font = px(3.4),
         head = px(6), head_font = px(3.4),
         label = px(4.5), label_font = px(2.7),
-        icon = px(9), cell = px(17), grid_cell = px(24),
+        icon = px(9), cell = px(17), grid_cell = px(24), bar = px(7),
     }
     l.width = math.floor(100 * u) - 2 * l.margin
     l.cover_w = math.floor((l.width - 2 * l.gap) / 3)
@@ -76,6 +76,12 @@ function M.layout(w, h)
     l.space = math.max(0, math.floor((h - used) / 3))
     l.used = used
     return l
+end
+
+-- The value for a tap `x` pixels into a bar that is `width` wide.
+function M.bar_value(x, width, min, max)
+    local share = math.max(0, math.min(1, x / width))
+    return math.floor(min + share * (max - min) + 0.5)
 end
 
 -- Seconds until the clock shows another minute.
