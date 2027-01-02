@@ -11,6 +11,11 @@ kk_install() {
     mkdir -p "$K/Books/English" "$K/Books/Polish" "$K/Books/Other"
     rm -f "$K/$KK_KO_DIR/patches/2-kk-hide-folders.lua"   # older deploys; the Files tile shows all folders
 
+    # Manga chapters in the statistics as "Series - Ch.1", not "Ch.1" for every series.
+    # Rakuyomi writes this file at its first start.
+    manga="$K/$KK_KO_DIR/rakuyomi/settings.json"
+    [ ! -f "$manga" ] || sed -i 's/"chapter_title_format": *"[a-z_]*"/"chapter_title_format": "series_chapter_number"/' "$manga"
+
     # Older deploys installed kobo.koplugin and its patches. Notes made on its
     # books stay in koreader/docsettings.
     if [ -d "$K/$KK_KO_DIR/plugins/kobo.koplugin" ]; then
