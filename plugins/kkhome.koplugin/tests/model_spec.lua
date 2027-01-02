@@ -14,10 +14,20 @@ describe("kkhome apps", function()
         assert.same({ "sudoku", "stats" }, ids(model.available(catalog, function(m) return has[m] end)))
     end)
 
-    it("puts the chosen apps first in the row and fills it up", function()
+    it("shows the chosen apps in the row, or the first ones", function()
         local all = model.available(catalog, function() return true end)
-        assert.same({ "timer", "sudoku", "minesweeper", "notes" }, ids(model.row(all, { "timer", "gone" }, 4)))
+        assert.same({ "timer", "sudoku" }, ids(model.row(all, { "timer", "gone", "sudoku", "timer" }, 4)))
+        assert.same({ "timer" }, ids(model.row(all, { "timer", "sudoku" }, 1)))
+        assert.same({}, model.row(all, {}, 4))
         assert.same({ "sudoku", "minesweeper", "notes", "stats" }, ids(model.row(all, nil, 4)))
+    end)
+
+    it("adds a tile at the end, or takes it out", function()
+        local row = { { id = "a" }, { id = "b" } }
+        assert.same({ "a", "b", "c" }, model.toggle(row, "c"))
+        assert.same({ "b" }, model.toggle(row, "a"))
+        assert.same({ "a" }, model.toggle({}, "a"))
+        assert.same({ { id = "c" } }, model.without({ { id = "a" }, { id = "c" } }, row))
     end)
 
     it("has an icon and one way to open for every app, and no id twice", function()

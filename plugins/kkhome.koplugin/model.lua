@@ -20,23 +20,40 @@ function M.inside(path, dir)
     return path == dir or path:sub(1, #dir + 1) == dir .. "/"
 end
 
--- The apps in the home screen row: the ids in `wanted` that are available, then
--- other apps until there are `n`.
+-- The apps in the home screen row, `n` at most: the ids in `wanted` that are
+-- available, or the first ones when nothing was chosen yet.
 function M.row(apps, wanted, n)
-    local out, used = {}, {}
-    local function add(app)
-        if #out < n and not used[app.id] then
-            out[#out + 1] = app
-            used[app.id] = true
+    local by_id, out = {}, {}
+    for _, app in ipairs(apps) do by_id[app.id] = by_id[app.id] or app end
+    if not wanted then
+        wanted = {}
+        for i, app in ipairs(apps) do wanted[i] = app.id end
+    end
+    for _, id in ipairs(wanted) do
+        if #out < n and by_id[id] then
+            out[#out + 1] = by_id[id]
+            by_id[id] = nil
         end
     end
-    for _, id in ipairs(wanted or {}) do
-        for _, app in ipairs(apps) do
-            if app.id == id then add(app) end
-        end
-    end
-    for _, app in ipairs(apps) do add(app) end
     return out
+end
+
+-- The apps that are not in `row`.
+function M.without(apps, row)
+    local used, out = {}, {}
+    for _, app in ipairs(row) do used[app.id] = true end
+    for _, app in ipairs(apps) do if not used[app.id] then out[#out + 1] = app end end
+    return out
+end
+
+-- The ids of the tiles in `row`, with `id` added at the end or taken out.
+function M.toggle(row, id)
+    local ids, found = {}, false
+    for _, app in ipairs(row) do
+        if app.id == id then found = true else ids[#ids + 1] = app.id end
+    end
+    if not found then ids[#ids + 1] = id end
+    return ids
 end
 
 -- The last `n` opened books that still exist. `hist` is KOReader's history,

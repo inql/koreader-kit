@@ -9,6 +9,7 @@ for _, name in ipairs({ "model", "apps", "widgets", "view", "panel", "books", "l
     package.preload["kkhome/" .. name] = package.preload["kkhome/" .. name] or assert(loadfile(DIR .. "/" .. name .. ".lua"))
 end
 
+local ButtonDialog = require("ui/widget/buttondialog")
 local Device = require("device")
 local Dispatcher = require("dispatcher")
 local Event = require("ui/event")
@@ -101,13 +102,32 @@ local function settings() return G_reader_settings:readSetting("kkhome", {}) end
 
 -- What the pages read and call.
 function KKHome:actions()
-    local a = { ui = self.ui, book = book, settings = settings }
+    local a = { ui = self.ui, book = book, settings = settings, tiles = 4 }
     function a.recent(n) return model.recent(require("readhistory").hist, n) end
     function a.apps()
         return model.available(require("kkhome/apps"), function(module) return self.ui[module] ~= nil end,
             settings().folders, function(path) return lfs.attributes(path, "mode") == "directory" end)
     end
-    function a.row(n) return model.row(a.apps(), settings().row, n) end
+    function a.row() return model.row(a.apps(), settings().row, a.tiles) end
+    -- Put an app on the home screen, or take it off.
+    function a.toggle_tile(app)
+        settings().row = model.toggle(a.row(), app.id)
+        self.page:rebuild()
+    end
+    function a.ask_tile(app)
+        local row, dialog = a.row(), nil
+        local there = not model.without({ app }, row)[1]
+        local full = not there and #row >= a.tiles
+        dialog = ButtonDialog:new{ title = app.label, title_align = "center", buttons = { { {
+            text = there and "Take off the home screen" or full and "No room on the home screen" or "Put on the home screen",
+            enabled = not full,
+            callback = function()
+                UIManager:close(dialog)
+                a.toggle_tile(app)
+            end,
+        } } } }
+        UIManager:show(dialog)
+    end
     function a.battery()
         local powerd = Device:getPowerDevice()
         local level = powerd:getCapacity()
@@ -177,8 +197,8 @@ function KKHome:actions()
             plugin[app.method](plugin)
         end
     end
-    function a.all_apps()
-        self.apps_page = require("kkhome/view").Apps:new{ home = a }
+    function a.all_apps(pick)
+        self.apps_page = require("kkhome/view").Apps:new{ home = a, pick = pick }
         UIManager:show(self.apps_page, "ui")
     end
     function a.close_apps()

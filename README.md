@@ -108,7 +108,8 @@ file manager, which shows the folders, and does not need ZenOS. No profile insta
 - Brightness, warmth and night mode can change by the clock: setting `kkhome.light` (see
   `light.lua`). A level you set by hand stays until the next change.
 - `apps.lua` lists the apps. An app shows up only when its plugin is installed.
-- The setting `kkhome = { row = { "sudoku", "notes" } }` picks the apps in the row.
+- Four tiles fit on the home screen. Hold a tile, there or on the apps page, to take it off or
+  put it on; a free place shows "Add". The setting behind it: `kkhome = { row = { "sudoku", "notes" } }`.
 - Sizes and text rules are in `model.lua`, with unit tests in `tests/model_spec.lua`.
 
 ### Emulated Kindle (kindle-pw3)

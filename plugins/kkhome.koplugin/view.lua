@@ -80,7 +80,8 @@ function Page:head(title, links)
 end
 
 function Page:app(app, w, h)
-    return Tap:new{ callback = function() self.home.open_app(app) end, widgets.icon(self.l, app.id, app.label, w, h) }
+    return Tap:new{ callback = function() self.home.open_app(app) end, hold_callback = function() self.home.ask_tile(app) end,
+        widgets.icon(self.l, app.id, app.label, w, h) }
 end
 
 -- A book's cover, or its title in a box, with a label below.
@@ -145,10 +146,14 @@ function Home:content()
     if #files == 0 then
         covers = centered(l.width, l.cover_h + l.label, text("No books opened yet", l.date_font))
     end
-    local apps, row = home.row(4), HorizontalGroup:new{}
+    local apps, row = home.row(), HorizontalGroup:new{}
     local inner = l.width - 2 * l.line
     for _, app in ipairs(apps) do
-        table.insert(row, self:app(app, math.floor(inner / 4), l.apps_h - 2 * l.line))
+        table.insert(row, self:app(app, math.floor(inner / home.tiles), l.apps_h - 2 * l.line))
+    end
+    if #apps < home.tiles then
+        table.insert(row, Tap:new{ callback = function() home.all_apps(true) end,
+            widgets.icon(l, "add", "Add", math.floor(inner / home.tiles), l.apps_h - 2 * l.line) })
     end
     return VerticalGroup:new{
         self:clock(),
@@ -156,7 +161,7 @@ function Home:content()
         self:head("Reading", home.library_links()),
         LeftContainer:new{ dimen = Geom:new{ w = l.width, h = l.cover_h + l.label }, covers },
         VerticalSpan:new{ width = math.floor(l.space / 2) },
-        self:head("Apps", { { label = "All", callback = home.all_apps } }),
+        self:head("Apps", { { label = "All", callback = function() home.all_apps() end } }),
         FrameContainer:new{ bordersize = l.line, radius = l.radius, padding = 0, margin = 0,
             LeftContainer:new{ dimen = Geom:new{ w = inner, h = l.apps_h - 2 * l.line }, row } },
         VerticalSpan:new{ width = l.margin },
@@ -177,11 +182,21 @@ function Home:tick()
     end)
 end
 
+-- With `pick`, the apps that are not on the home screen; a tap puts one there.
 local Apps = Page:extend{ name = "kkhome_apps" }
+
+function Apps:app(app, w, h)
+    if not self.pick then return Page.app(self, app, w, h) end
+    return Tap:new{ widgets.icon(self.l, app.id, app.label, w, h), callback = function()
+        self.home.close_apps()
+        self.home.toggle_tile(app)
+    end }
+end
 
 function Apps:content()
     local l = self.l
     local cols, apps = 3, self.home.apps()
+    if self.pick then apps = model.without(apps, self.home.row()) end
     local cell = math.floor(l.width / cols)
     local grid = VerticalGroup:new{ align = "left" }
     for i = 1, #apps, cols do
@@ -192,7 +207,7 @@ function Apps:content()
     local top = l.status + l.head
     return VerticalGroup:new{
         VerticalSpan:new{ width = l.status },
-        self:head("Apps", { { label = "Home", callback = self.home.close_apps } }),
+        self:head(self.pick and "Add to the home screen" or "Apps", { { label = "Home", callback = self.home.close_apps } }),
         VerticalSpan:new{ width = l.gap },
         LeftContainer:new{ dimen = Geom:new{ w = l.width, h = grid:getSize().h }, grid },
         VerticalSpan:new{ width = math.max(0, self.dimen.h - top - l.gap - grid:getSize().h) },
