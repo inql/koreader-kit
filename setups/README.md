@@ -27,15 +27,17 @@ and files from earlier deploys stay.
 
 | Setup | What | Used by |
 |---|---|---|
-| `base` | File manager start, home folder locked, one ZenOS, night mode at 21:00 | all |
-| `adult` | Library at `dev.books`, reading gestures, OPDS from `private.opds_url` | all |
+| `base` | File manager start, home folder locked, no quickstart | all |
+| `zenos` | ZenOS home screen with night mode at 21:00 | all |
+| `zenos-library` | ZenOS for adults: OPDS from `private.opds_url`, Controls buttons, News tab | all |
+| `adult` | Library at `dev.books`, reading gestures | all |
 | `kids` | ZenOS lockdown, books tab only, bedtime 21:00-07:00, PIN gesture, stars on the sleep screen | kindle-pw3 |
 | `owner` | `private.owner_message` near the bottom of the sleep screen | kindle-pw3 |
 | `font` | Readerly R as the default book font | all |
 | `battery` | Battery warning at 15 %, sleep after 10 idle minutes, Wi-Fi off when idle | all |
 | `highlights` | Highlights export as Markdown | all |
 | `dictionary` | Polish-English and English-Polish dictionaries | kindle-pw3, kobo-sage |
-| `news` | News downloader into `dev.news`, a News tab in ZenOS | kindle-pw3, kobo-sage |
+| `news` | News downloader into `dev.news` | kindle-pw3, kobo-sage |
 | `pen` | Ink Away palm rejection, a finger scrolls | kobo-sage |
 
 The kids setup needs the PIN pad and mode switch, which only the Kindle has so far

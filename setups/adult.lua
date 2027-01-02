@@ -1,7 +1,6 @@
--- The grown-up reader: library at dev.books, frontlight and night mode gestures,
--- OPDS (private.opds_url, shown first), a few Controls buttons.
+-- The grown-up reader: library at dev.books, frontlight and night mode gestures.
 local S = require("kk.settings")
-local dev, private = ...
+local dev = ...
 
 return {
     reader = {
@@ -19,10 +18,4 @@ return {
     },
     -- KOReader's gesture menu fails when this key is missing (a fresh KOReader).
     gestures_whole = { custom_multiswipes = {} },
-    zenos = {
-        opds = { default_url = private.opds_url, large_covers = true },
-        quick_settings = {
-            show_buttons = { rotate = false, opds = true, zen_settings = true },
-        },
-    },
 }
