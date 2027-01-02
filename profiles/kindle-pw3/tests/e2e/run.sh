@@ -40,6 +40,8 @@ KK_ROOT=$ROOT ./deploy.sh kindle-pw3 --check >"$E/out/check.txt"
 printf '1\n\n' | KK_ROOT=$ROOT ./deploy.sh kindle-pw3 --check --pick >"$E/out/pick.txt"
 luajit tools/preview_prepare.lua "$ROOT" /mnt/us koreader koreader-kids
 for d in koreader koreader-kids; do cp $T/e2e/2-zz-e2e.lua "$ROOT/$d/patches/"; done
+# The App Store's "updates available" window covers the home page at a random moment.
+echo 'return { notification_enabled = false }' > "$ROOT/koreader/settings/Storefront.lua"
 
 LINK=$E/ko-active
 ln -sfn "$ROOT/koreader-kids" "$LINK"
