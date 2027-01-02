@@ -2,7 +2,7 @@
 -- with pages for the library, one book and all apps, and lists of authors and series. It
 -- lies on top of KOReader's file manager, which shows the folders. Shown at start and
 -- after a book is closed. A panel with Wi-Fi, night mode and light comes down from
--- the top, in a book through a gesture.
+-- the top, in a book too.
 local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- Own module names, so another plugin's "model" or "view" is never picked up.
 for _, name in ipairs({ "model", "apps", "stats", "widgets", "view", "panel", "books", "lists", "library", "book", "light" }) do
@@ -30,15 +30,39 @@ function KKHome:init()
     Dispatcher:registerAction("kkhome_show", { category = "none", event = "KKHome", title = "Home screen", filemanager = true })
     Dispatcher:registerAction("kkhome_panel", { category = "none", event = "KKPanel", title = "Quick panel", general = true })
     UIManager:nextTick(light.check)
-    if self.ui.document then   -- in a book: Home comes back when it is closed
-        session.show = true
-        return
+    if self.ui.document then session.show = true end   -- Home comes back when the book is closed
+end
+
+-- The file manager is on the screen. Not a tick later: Rakuyomi shows its list of chapters
+-- right after the book is closed, and the list has to be above this screen.
+function KKHome:onShow()
+    if self.ui.document then return end
+    -- The house icon in the library opens this screen.
+    self.ui.onHome = function() return self:onKKHome() end
+    if session.show then self:onKKHome() end
+end
+
+-- In a book, a swipe down from the top opens the panel instead of KOReader's menu. The
+-- menu still opens with a tap there, and with Settings in the panel.
+function KKHome:onReaderReady()
+    if not Device:isTouchDevice() then return end
+    -- Between the edges, where a swipe can set the light, and as high as KOReader's zone.
+    local left, right = G_defaults:readSetting("DSWIPE_ZONE_LEFT_EDGE").w, G_defaults:readSetting("DSWIPE_ZONE_RIGHT_EDGE").x
+    local zone = { ratio_x = left, ratio_y = 0, ratio_w = right - left, ratio_h = G_defaults:readSetting("DTAP_ZONE_MENU_EXT").h }
+    local function on_south(act)
+        return function(ges)
+            if ges.direction ~= "south" then return end
+            if act then act() end
+            return true
+        end
     end
-    UIManager:nextTick(function()
-        -- The house icon in the library opens this screen.
-        self.ui.onHome = function() return self:onKKHome() end
-        if session.show then self:onKKHome() end
-    end)
+    self.ui:registerTouchZones({
+        { id = "kkhome_swipe", ges = "swipe", screen_zone = zone, handler = on_south(function() self:onKKPanel() end),
+            overrides = { "readermenu_swipe", "readermenu_ext_swipe" } },
+        -- KOReader opens its menu while the finger still moves, so that has to go too.
+        { id = "kkhome_pan", ges = "pan", screen_zone = zone, handler = on_south(),
+            overrides = { "readermenu_pan", "readermenu_ext_pan" } },
+    })
 end
 
 -- Title, progress and cover of a book. Covers come from CoverBrowser's cache.
@@ -73,6 +97,12 @@ end
 -- The buttons of the panel. `on` draws a button black.
 function KKHome:buttons()
     local out = {}
+    if self.ui.document then
+        out[1] = { id = "home", label = "Home", tap = function()
+            self:close_panel()
+            self.ui:onHome()
+        end }
+    end
     if Device:hasWifiToggle() then
         local NetworkMgr = require("ui/network/manager")
         -- KOReader's own menu entry: it also asks when Wi-Fi is on without a network.
@@ -308,8 +338,12 @@ function KKHome:close()
     self.page, self.apps_page, self.list, self.library, self.book = nil, nil, nil, nil, nil
 end
 
--- "Show folder" in a long-press menu: the library must be visible.
-function KKHome:onPathChanged() if self.page then self:close() end end
+-- "Show folder" in a long-press menu: the library must be visible. The OPDS catalog goes
+-- to the folder of a downloaded book too, when it closes: there the page stays.
+function KKHome:onPathChanged()
+    local opds = self.ui.opds
+    if self.page and not (opds and opds.last_downloaded_file) then self:close() end
+end
 
 -- No clock and light updates while asleep.
 function KKHome:onSuspend()
