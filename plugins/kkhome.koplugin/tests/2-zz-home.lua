@@ -295,6 +295,15 @@ local steps = {
     { 0.4, function() tap_text("Delete") end },
     { count, function() L("grid-deleted", total()); tap_text("All books") end },
     { 0.4, function() tap_text("On hold") end },
+    { 0.4, function() UIManager:broadcastEvent(Event:new("SetRotationMode", 1)) end },
+    { 0.4, function()
+        local w, h, home = Screen:getWidth(), Screen:getHeight(), fm().kkhome.page
+        L("sideways", tostring(w > h), tostring(top().dimen.w == w and home.dimen.w == w),
+            tostring(top()[1][1][1]:getSize().h <= h and home[1][1][1]:getSize().h <= h), clean())
+        shot("19-sideways")
+        UIManager:broadcastEvent(Event:new("SetRotationMode", 0))
+    end },
+    { 0.4, function() L("upright", tostring(top().dimen.w == Screen:getWidth()), clean()) end },
     { 0.4, function() tap_text("Home") end },
     { 0.4, function() L("grid-home", name(top())); tap_text("Library") end },
     { 0.4, function() L("kept", tiles()); tap_text("43% Sea") end },

@@ -6,7 +6,8 @@
 #   pages    the home screen, the panel, the library and the page of a book
 #   tiles    the tiles on the home screen, statistics, and the light by the clock
 #   apps     the catalog, notes and manga, and the panel in a book
-#   fuzz-7   45 seconds of random touches with seed 7, on books with odd data too. Needs
+#   fuzz-7   45 seconds of random touches with seed 7, on books with odd data too, and
+#            screen rotation. Every fourth seed: no history and no settings. Needs
 #            bwrap: only the test folder can be written, for a touch can hit "Delete".
 #   --open   opens a half-size window to click in; exit KOReader to stop
 set -eu
@@ -95,6 +96,10 @@ case $PART in fuzz-*)
     head -c 3000 /dev/urandom > "$E/books/Odd/Broken.epub"; : > "$E/books/Odd/Empty.epub"
     cp "$E/chapter.cbz" "$E/books/Odd/Comic.cbz"; echo "one line" > "$E/books/Odd/Text.txt"
     sed -i "s|^return {|return { { time = 1700000400, file = \"$E/books/Odd/Long.epub\" }, { time = 1700000390, file = \"$E/books/Odd/Broken.epub\" },|" history.lua
+    if [ $((${PART#fuzz-} % 4)) = 0 ]; then   # a new device: nothing read, nothing set
+        echo "return {}" > history.lua
+        sed -i 's|, kkhome = {.*|}|; /^ *folders = /d; /^ *{ id = /d' settings.reader.lua
+    fi
     cp "$REPO/$P/tests/2-zz-fuzz.lua" patches/
     KK_E2E_OUT=$E/out KK_SEED=${PART#fuzz-} SDL_VIDEODRIVER=offscreen EMULATE_READER_W=$W EMULATE_READER_H=$H EMULATE_READER_DPI=$DPI \
         bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --bind "$E" "$E" --unshare-all --die-with-parent --new-session \
@@ -210,6 +215,8 @@ check "library-path $E/books" "Library goes back to the books after News"
 check "panel-in-book kkhome_panel" "the panel opens in a book"
 check "grid kkhome_library 16 books" "Library shows all books"
 check "grid-fits true" "the library fits the screen"
+check "sideways true true true true" "the library and the page below it fit the screen when it is turned"
+check "upright true true" "and when it is turned back"
 check "by-title Amber Birch Cedar Dune Ember Fjord Grove Harbour ✓ Hills Island Juniper Kestrel" "sorted by title"
 check "grid-covers 12" "with their covers"
 check "next Lantern Moon River 43% Sea" "a swipe goes to the next page"

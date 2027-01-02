@@ -54,7 +54,13 @@ function Page:rebuild()
     UIManager:setDirty(self, "ui")
 end
 
-function Page:onSetDimensions() self:init(); UIManager:setDirty(self, "full") end
+-- The screen was turned.
+function Page:onSetDimensions()
+    self[1]:free()
+    self:init()
+    UIManager:setDirty(self, "full")
+end
+
 function Page:onTopTap() self.home.open_panel(); return true end
 function Page:onTopSwipe(_, ges)
     if ges.direction == "south" then self.home.open_panel() end
