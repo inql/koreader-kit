@@ -37,6 +37,10 @@ book Moon.epub Moon 1 "Ann Bell" "Sky Tales" 2
 book Hills.epub Hills 2 "Ann Bell|Cy Dunn"
 book Sea.epub Sea 3 "Ann Bell" "Sky Tales" 1
 book Shelf/River.epub River 3 ""
+i=0
+for t in Amber Birch Cedar Dune Ember Fjord Grove Harbour Island Juniper Kestrel Lantern; do
+    i=$((i + 1)); book "More/$t.epub" "$t" $((i % 3 + 1)) "Max Roe"
+done
 mkdir -p "$E/news" "$E/books/Sea.sdr" "$E/books/Hills.sdr"
 echo 'return { percent_finished = 0.43, doc_pages = 100 }' > "$E/books/Sea.sdr/metadata.epub.lua"
 echo 'return { percent_finished = 1, doc_pages = 90, summary = { status = "complete" } }' > "$E/books/Hills.sdr/metadata.epub.lua"
@@ -63,7 +67,7 @@ if [ "${2:-}" = --open ]; then
 fi
 cp "$REPO/$P/tests/2-zz-home.lua" patches/
 KK_E2E_OUT=$E/out SDL_VIDEODRIVER=offscreen EMULATE_READER_W=$W EMULATE_READER_H=$H EMULATE_READER_DPI=$DPI \
-    timeout 90 ./reader.lua >"$E/out/koreader.txt" 2>&1 || true
+    timeout 120 ./reader.lua >"$E/out/koreader.txt" 2>&1 || true
 
 fail=0
 check() { if grep -qx -- "$1" "$E/out/log.txt"; then echo "ok   $2"; else echo "FAIL $2"; fail=1; fi; }
@@ -90,7 +94,7 @@ check "day false" "and off again"
 check "wifi false" "Wi-Fi turns off"
 check "panel-closed kkhome" "a tap below the panel closes it"
 check "menu true" "Settings opens the KOReader menu"
-check "authors Ann Bell 3, Cy Dunn 1, Unknown author 1" "Authors lists all books, also from folders not opened yet"
+check "authors Ann Bell 3, Cy Dunn 1, Max Roe 12, Unknown author 1" "Authors lists all books, also from folders not opened yet"
 check "author-books Hills Sea Moon" "an author shows the books"
 check "back-to-authors true" "closing the books goes back to the authors"
 check "home-again kkhome" "and then to the home screen"
@@ -102,7 +106,22 @@ check "news library $E/news" "News opens its folder"
 check "no-folder true" "a folder that does not exist has no tile"
 check "library-path $E/books" "Library goes back to the books after News"
 check "panel-in-book kkhome_panel" "the panel opens in a book"
-check "library library" "Library shows the file manager"
+check "grid kkhome_library 16 books" "Library shows all books"
+check "grid-fits true" "the library fits the screen"
+check "by-title Amber Birch Cedar Dune Ember Fjord Grove Harbour ✓ Hills Island Juniper Kestrel" "sorted by title"
+check "grid-covers 12" "with their covers"
+check "next Lantern Moon River 43% Sea" "a swipe goes to the next page"
+check "last Lantern Moon River 43% Sea" "the last page is the end"
+check "previous Amber" "a swipe back, or the arrow, to the one before"
+check "by-read 43% Sea" "sorted by last read"
+check "finished ✓ Hills 1 book" "the filter shows finished books"
+check "clean true" "and nothing of the list of choices stays on the screen"
+check "grid-menu true" "a long press opens KOReader's menu for the book"
+check "on-hold 43% Sea" "a status set there counts in the filter"
+check "grid-deleted 15 books" "a deleted book is gone"
+check "grid-home kkhome" "Home goes back"
+check "kept 43% Sea" "the sort and filter are kept"
+check "folders library" "Folders shows the file manager"
 check "house kkhome" "the house icon in the library opens the home screen"
 check "two-fingers true kkhome" "a two-finger swipe set for the library works on the home screen"
 check "corner true" "a corner tap too"

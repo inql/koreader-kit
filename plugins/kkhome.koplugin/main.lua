@@ -1,10 +1,11 @@
 -- Home screen for koreader-kit: clock, the last three books and a row of apps,
--- with a page for all apps and lists of authors and series. It lies on top of KOReader's file manager, which is
--- the library. Shown at start and after a book is closed. A panel with Wi-Fi,
--- night mode and light comes down from the top, in a book through a gesture.
+-- with pages for the library and all apps, and lists of authors and series. It lies
+-- on top of KOReader's file manager, which shows the folders. Shown at start and
+-- after a book is closed. A panel with Wi-Fi, night mode and light comes down from
+-- the top, in a book through a gesture.
 local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- Own module names, so another plugin's "model" or "view" is never picked up.
-for _, name in ipairs({ "model", "apps", "widgets", "view", "panel", "lists", "light" }) do
+for _, name in ipairs({ "model", "apps", "widgets", "view", "panel", "books", "lists", "library", "light" }) do
     package.preload["kkhome/" .. name] = package.preload["kkhome/" .. name] or assert(loadfile(DIR .. "/" .. name .. ".lua"))
 end
 
@@ -96,11 +97,11 @@ function KKHome:buttons()
     return out
 end
 
-local function settings() return G_reader_settings:readSetting("kkhome") or {} end
+local function settings() return G_reader_settings:readSetting("kkhome", {}) end
 
 -- What the pages read and call.
 function KKHome:actions()
-    local a = { book = book }
+    local a = { ui = self.ui, book = book, settings = settings }
     function a.recent(n) return model.recent(require("readhistory").hist, n) end
     function a.apps()
         return model.available(require("kkhome/apps"), function(module) return self.ui[module] ~= nil end,
@@ -112,6 +113,7 @@ function KKHome:actions()
         local level = powerd:getCapacity()
         return powerd:getBatterySymbol(powerd:isCharged(), powerd:isCharging(), level) .. " " .. level .. "%"
     end
+    -- KOReader's own view of the folders.
     function a.library()
         local home, chooser = filemanagerutil.getHomeFolder(), self.ui.file_chooser
         self:close()
@@ -127,8 +129,18 @@ function KKHome:actions()
                 end }
             end
         end
-        links[#links + 1] = { label = "Library", callback = a.library }
+        links[#links + 1] = { label = "Library", callback = a.open_library }
         return links
+    end
+    function a.open_library()
+        if not pcall(require, "bookinfomanager") then return a.library() end
+        self.library = require("kkhome/library").open(a)
+    end
+    function a.close_library()
+        local changed = self.library.changed
+        self.library:close()
+        self.library = nil
+        if changed then self.page:rebuild() end
     end
     function a.open_book(file)
         self:close()
@@ -177,30 +189,17 @@ function KKHome:actions()
     return a
 end
 
--- The covers on the screen that are not there yet or too small: the library keeps
--- them in the size of its own grid. Also a text that changes when one is ready.
-local function cover_state(cache, files, specs)
-    local missing, state = {}, {}
-    for i, file in ipairs(files) do
-        local info = cache:getBookInfo(file, false) or {}
-        state[i] = tostring(info.cover_w)
-        if not info.cover_fetched or info.has_cover and cache.isCachedCoverInvalid(info, specs) then
-            missing[#missing + 1] = { filepath = file, cover_specs = specs }
-        end
-    end
-    return missing, table.concat(state, " ")
-end
-
 -- Make missing covers in the background, and draw the screen again when one is ready.
 function KKHome:fetch_covers()
     local ok, cache = pcall(require, "bookinfomanager")
     if not ok then return end
+    local missing_covers = require("kkhome/books").missing_covers
     local files = model.recent(require("readhistory").hist, 3)
     local asked, tries = false, 0
-    local missing, shown = cover_state(cache, files, self.cover_specs)
+    local missing, shown = missing_covers(files, self.cover_specs)
     self.poll = function()
         local state
-        missing, state = cover_state(cache, files, self.cover_specs)
+        missing, state = missing_covers(files, self.cover_specs)
         if state ~= shown then
             shown = state
             self.page:rebuild()
@@ -255,9 +254,10 @@ function KKHome:close()
         self[job] = nil
     end
     if self.list then self.list:close() end
+    if self.library then self.library:close() end
     if self.apps_page then UIManager:close(self.apps_page) end
     if self.page then UIManager:close(self.page, "full") end
-    self.page, self.apps_page, self.list = nil, nil, nil
+    self.page, self.apps_page, self.list, self.library = nil, nil, nil, nil
 end
 
 -- "Show folder" in a long-press menu: the library must be visible.

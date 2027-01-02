@@ -61,6 +61,81 @@ function M.title(file)
     return (file:match("([^/]+)$"):gsub("%.[^.]+$", ""))
 end
 
+function M.count(n) return n == 1 and "1 book" or n .. " books" end
+
+-- The text under a cover in the library.
+function M.label(book)
+    if book.status == "new" then return book.title end
+    if book.status == "complete" then return "\u{2713} " .. book.title end
+    return M.progress({ percent_finished = book.percent }) .. " " .. book.title
+end
+
+local function by_title(a, b, less)
+    if a.title ~= b.title then return less(a.title, b.title) end
+    return a.file < b.file
+end
+
+local function by_series(a, b, less)
+    local sa, sb = a.series or "", b.series or ""
+    if sa ~= sb then return less(sa, sb) end
+    local ia, ib = a.series_index or 0, b.series_index or 0
+    if ia ~= ib then return ia < ib end
+    return by_title(a, b, less)
+end
+
+-- The highest number first, books without one last.
+local function newest(key)
+    return function(a, b, less)
+        local na, nb = a[key] or 0, b[key] or 0
+        if na ~= nb then return na > nb end
+        return by_title(a, b, less)
+    end
+end
+
+-- The choices in the library. The first one is the default.
+M.sorts = {
+    { id = "title", label = "Title", before = by_title },
+    { id = "author", label = "Author", before = function(a, b, less)
+        local na, nb = a.authors or "", b.authors or ""
+        if na == nb then return by_series(a, b, less) end
+        if na == "" or nb == "" then return nb == "" end
+        return less(na, nb)
+    end },
+    { id = "read", label = "Last read", before = newest("read") },
+    { id = "new", label = "Newest", before = newest("added") },
+}
+M.filters = {   -- the ids are KOReader's names for a book's status
+    { id = "all", label = "All books" },
+    { id = "reading", label = "Reading" },
+    { id = "new", label = "Not started" },
+    { id = "abandoned", label = "On hold" },
+    { id = "complete", label = "Finished" },
+}
+
+-- A new list with the books of one status.
+function M.filter(books, status)
+    local out = {}
+    for _, book in ipairs(books) do
+        if not status or status == "all" or book.status == status then out[#out + 1] = book end
+    end
+    return out
+end
+
+-- Sorts the list and returns it. `less` compares two names.
+function M.sort(books, id, less)
+    local before = by_title
+    for _, sort in ipairs(M.sorts) do if sort.id == id then before = sort.before end end
+    table.sort(books, function(a, b) return before(a, b, less) end)
+    return books
+end
+
+-- The nearest page number that exists, the number of pages, and the first item on the page.
+function M.page(number, items, per_page)
+    local pages = math.max(1, math.ceil(items / per_page))
+    number = math.max(1, math.min(pages, number))
+    return number, pages, (number - 1) * per_page + 1
+end
+
 -- The books by author or by series (`key`), sorted by name. A book with more than
 -- one author is in each group. Books without an author are in a last group without
 -- a name; books without a series are left out. `less` compares two names.
@@ -85,13 +160,7 @@ function M.groups(books, key, less)
     table.sort(groups, function(a, b) return less(a.name, b.name) end)
     if #nameless.books > 0 then groups[#groups + 1] = nameless end
     for _, group in ipairs(groups) do
-        table.sort(group.books, function(a, b)
-            local sa, sb = a.series or "", b.series or ""
-            if sa ~= sb then return less(sa, sb) end
-            local ia, ib = a.series_index or 0, b.series_index or 0
-            if ia ~= ib then return ia < ib end
-            return less(a.title, b.title)
-        end)
+        table.sort(group.books, function(a, b) return by_series(a, b, less) end)
     end
     return groups
 end
@@ -112,6 +181,12 @@ function M.layout(w, h)
     l.width = math.floor(100 * u) - 2 * l.margin
     l.cover_w = math.floor((l.width - 2 * l.gap) / 3)
     l.cover_h = math.floor(l.cover_w * 1.5)
+    -- The library: as many rows of four covers as fit between the bars.
+    l.tiles, l.tile_gap = 4, px(2)
+    l.tile_w = math.floor((l.width - (l.tiles - 1) * l.gap) / l.tiles)
+    l.tile_h = math.floor(l.tile_w * 1.5)
+    local rows = math.floor((h - l.status - 3 * l.head - l.tile_gap) / (l.tile_h + l.label + l.tile_gap))
+    l.per_page = l.tiles * math.max(1, rows)
     l.clock = px(19)
     l.date = px(5)
     l.apps_h = l.cell + 2 * px(1.5)
