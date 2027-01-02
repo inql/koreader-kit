@@ -110,6 +110,8 @@ file manager, which shows the folders, and does not need ZenOS. No profile insta
 - `apps.lua` lists the apps. An app shows up only when its plugin is installed.
 - Four tiles fit on the home screen. Hold a tile, there or on the apps page, to take it off or
   put it on; a free place shows "Add". The setting behind it: `kkhome = { row = { "sudoku", "notes" } }`.
+- "Read today" and "Days in a row" are tiles with a number from KOReader's statistics. They are
+  on the home screen only when you add them.
 - Sizes and text rules are in `model.lua`, with unit tests in `tests/model_spec.lua`.
 
 ### Emulated Kindle (kindle-pw3)

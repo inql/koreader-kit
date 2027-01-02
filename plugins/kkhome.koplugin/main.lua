@@ -5,7 +5,7 @@
 -- the top, in a book through a gesture.
 local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- Own module names, so another plugin's "model" or "view" is never picked up.
-for _, name in ipairs({ "model", "apps", "widgets", "view", "panel", "books", "lists", "library", "book", "light" }) do
+for _, name in ipairs({ "model", "apps", "stats", "widgets", "view", "panel", "books", "lists", "library", "book", "light" }) do
     package.preload["kkhome/" .. name] = package.preload["kkhome/" .. name] or assert(loadfile(DIR .. "/" .. name .. ".lua"))
 end
 
@@ -109,6 +109,13 @@ function KKHome:actions()
             settings().folders, function(path) return lfs.attributes(path, "mode") == "directory" end)
     end
     function a.row() return model.row(a.apps(), settings().row, a.tiles) end
+    -- The numbers change only while a book is open, or at midnight.
+    local facts, facts_day
+    function a.fact(id)
+        local today = model.midnight(os.time(), 0)
+        if facts_day ~= today then facts, facts_day = require("kkhome/stats")(os.time()), today end
+        return facts[id]
+    end
     -- Put an app on the home screen, or take it off.
     function a.toggle_tile(app)
         settings().row = model.toggle(a.row(), app.id)
