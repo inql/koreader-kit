@@ -72,6 +72,7 @@ KK_ROOT=$R2 KK_BACKUP_DIR=$E/backup2 ./deploy.sh kobo-sage --no-eject >"$E/out/d
 is 'cmp -s .cache/KoboRoot-nickelmenu.tgz "$R2/.kobo/KoboRoot.tgz"' "fresh Kobo: NickelMenu KoboRoot.tgz waits in .kobo"
 is 'grep -q "^SideloadedMode=true" "$ROOT/.kobo/Kobo/Kobo eReader.conf"' "Kobo settings kept"
 is 'grep -q "inkaway_palm_reject\"\] = true" "$ROOT/.adds/koreader/settings.reader.lua"' "palm rejection on in settings"
+is 'grep -q "screensaver_type\"\] = \"cover\"" "$ROOT/.adds/koreader/settings.reader.lua"' "the cover of the book is the sleep screen"
 is '! grep -q "^install" "$E/out/deploy2.txt"' "second deploy installs nothing again"
 is 'grep -q "All files OK" "$E/out/deploy2.txt"' "deploy check passes"
 B=$(ls "$E"/backup/*.tgz | head -1)
