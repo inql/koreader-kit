@@ -5,6 +5,7 @@ local Geom = require("ui/geometry")
 local Screen = require("device").screen
 local UIManager = require("ui/uimanager")
 local OUT = os.getenv("KK_E2E_OUT")
+local BOOKS = G_reader_settings:readSetting("home_dir")
 local log = io.open(OUT .. "/log.txt", "a")
 local function L(...) log:write(table.concat({ ... }, " "), "\n"); log:flush() end
 
@@ -55,6 +56,21 @@ local function lights()
     local out = {}
     for _, bar in ipairs(find(top(), function(w) return w.light and w.set end)) do out[#out + 1] = tostring(bar.light.get()) end
     return table.concat(out, " ")
+end
+-- The lines of a KOReader menu: text and count.
+local function entries()
+    local out = {}
+    for i, item in ipairs(top().item_table) do out[i] = item.text .. " " .. tostring(item.mandatory) end
+    return table.concat(out, ", ")
+end
+local function books()
+    local out = {}
+    for i, item in ipairs(top().item_table) do out[i] = item.path:match("([^/]+)%.epub$") end
+    return table.concat(out, " ")
+end
+local function tap_entry(s)
+    local d = find(top(), function(w) return w.entry and w.entry.text == s and w.ges_events end)[1].dimen
+    tap(d.x + d.w / 2, d.y + d.h / 2)
 end
 -- Close whatever an app opened, back to the page below it.
 local function close_to(page)
@@ -115,8 +131,31 @@ local steps = {
     { 1, function()
         L("menu", tostring(fm().menu.menu_container ~= nil))
         fm().menu:onCloseFileManagerMenu()
-        tap_text("Library")
+        tap_text("Authors")
     end },
+    { 6, function() L("authors", entries()); shot("11-authors"); tap_entry("Ann Bell") end },
+    { 4, function() L("author-books", books()); shot("12-author"); top():onClose() end },
+    { 1, function() L("back-to-authors", tostring(entries():find("Cy Dunn", 1, true) ~= nil)); top():onClose() end },
+    { 1, function() L("home-again", name(top())); tap_text("Series") end },
+    { 1, function() L("series", entries()); shot("13-series"); tap_entry("Sky Tales") end },
+    { 2, function()
+        L("series-books", books())
+        shot("14-series-books")
+        -- As "Delete" in the long-press menu: the file goes, then the menu's own clean-up.
+        local shelf = top()
+        os.rename(shelf.item_table[1].path, shelf.item_table[1].path .. ".gone")
+        table.remove(shelf.item_table, 1)
+        shelf._manager:updateItemTable()
+        shelf._manager.files_updated = true
+        shelf:onClose()
+    end },
+    { 1, function()
+        L("deleted", entries())
+        os.rename(BOOKS .. "/Sea.epub.gone", BOOKS .. "/Sea.epub")
+        fm().file_chooser:changeToPath(BOOKS)   -- "Show folder"
+    end },
+    { 1, function() L("folder", name(top())); fm().title_bar.left_button.callback() end },
+    { 1, function() tap_text("Library") end },
     { 1, function() L("library", name(top())); shot("8-library"); fm().title_bar.left_button.callback() end },
     { 1, function() L("house", name(top())); tap_text("0%") end },
     { 5, function()
@@ -137,8 +176,15 @@ local steps = {
         for i, w in ipairs(progress) do progress[i] = w.text end
         L("order", table.concat(progress, " "))
         shot("10-after-book")
-        UIManager:quit()
+        tap_text("Authors")
     end },
+    { 1, function() tap_entry("Unknown author") end },
+    { 2, function() tap_entry(top().item_table[1].text) end },
+    { 4, function()
+        L("list-book", reader() and reader().document.file or "none")
+        reader():onHome()
+    end },
+    { 3, function() L("after-list-book", name(top()), name(UIManager._window_stack[#UIManager._window_stack - 1].widget)); UIManager:quit() end },
 }
 local function run(i)
     local s = steps[i]

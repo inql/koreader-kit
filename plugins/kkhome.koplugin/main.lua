@@ -1,10 +1,10 @@
 -- Home screen for koreader-kit: clock, the last three books and a row of apps,
--- with a page for all apps. It lies on top of KOReader's file manager, which is
+-- with a page for all apps and lists of authors and series. It lies on top of KOReader's file manager, which is
 -- the library. Shown at start and after a book is closed. A panel with Wi-Fi,
 -- night mode and light comes down from the top, in a book through a gesture.
 local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- Own module names, so another plugin's "model" or "view" is never picked up.
-for _, name in ipairs({ "model", "apps", "widgets", "view", "panel" }) do
+for _, name in ipairs({ "model", "apps", "widgets", "view", "panel", "lists" }) do
     package.preload["kkhome/" .. name] = package.preload["kkhome/" .. name] or assert(loadfile(DIR .. "/" .. name .. ".lua"))
 end
 
@@ -106,6 +106,19 @@ function KKHome:actions()
         return powerd:getBatterySymbol(powerd:isCharged(), powerd:isCharging(), level) .. " " .. level .. "%"
     end
     function a.library() self:close() end
+    function a.library_links()
+        local links = {}
+        if pcall(require, "bookinfomanager") then   -- CoverBrowser is on
+            local Lists = require("kkhome/lists")
+            for _, key in ipairs({ "authors", "series" }) do
+                links[#links + 1] = { label = Lists.titles[key], callback = function()
+                    self.list = Lists.open(self.ui, key, function() self.list = nil end)
+                end }
+            end
+        end
+        links[#links + 1] = { label = "Library", callback = a.library }
+        return links
+    end
     function a.open_book(file)
         self:close()
         self.ui:openFile(file)
@@ -211,10 +224,14 @@ function KKHome:close()
         if self[job] then UIManager:unschedule(self[job]) end
         self[job] = nil
     end
+    if self.list then self.list:close() end
     if self.apps_page then UIManager:close(self.apps_page) end
     if self.page then UIManager:close(self.page, "full") end
-    self.page, self.apps_page = nil, nil
+    self.page, self.apps_page, self.list = nil, nil, nil
 end
+
+-- "Show folder" in a long-press menu: the library must be visible.
+function KKHome:onPathChanged() if self.page then self:close() end end
 
 -- No clock updates while asleep.
 function KKHome:onSuspend() if self.tick then UIManager:unschedule(self.tick) end end

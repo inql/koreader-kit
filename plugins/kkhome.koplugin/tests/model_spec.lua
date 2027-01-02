@@ -79,3 +79,30 @@ describe("kkhome light bar", function()
         assert.equal(100, model.bar_value(1200, 1000, 0, 100))
     end)
 end)
+
+describe("kkhome authors and series", function()
+    local function less(a, b) return a < b end
+    local books = {
+        { title = "Sea", authors = "Cy Dunn\nAnn Bell", series = "Sky", series_index = 10 },
+        { title = "Moon", authors = "Ann Bell", series = "Sky", series_index = 2 },
+        { title = "Hills", authors = "Ann Bell" },
+        { title = "River" },
+    }
+    local function show(key)
+        local out = {}
+        for _, group in ipairs(model.groups(books, key, less)) do
+            local titles = {}
+            for i, book in ipairs(group.books) do titles[i] = book.title end
+            out[#out + 1] = tostring(group.name) .. ": " .. table.concat(titles, " ")
+        end
+        return out
+    end
+
+    it("lists a book under each of its authors, unknown authors last", function()
+        assert.same({ "Ann Bell: Hills Moon Sea", "Cy Dunn: Sea", "nil: River" }, show("authors"))
+    end)
+
+    it("lists only books in a series, in reading order", function()
+        assert.same({ "Sky: Moon Sea" }, show("series"))
+    end)
+end)

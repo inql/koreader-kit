@@ -52,6 +52,41 @@ function M.title(file)
     return (file:match("([^/]+)$"):gsub("%.[^.]+$", ""))
 end
 
+-- The books by author or by series (`key`), sorted by name. A book with more than
+-- one author is in each group. Books without an author are in a last group without
+-- a name; books without a series are left out. `less` compares two names.
+function M.groups(books, key, less)
+    local groups, by_name, nameless = {}, {}, { books = {} }
+    for _, book in ipairs(books) do
+        local value = book[key] or ""
+        if value:match("%S") then
+            for name in value:gmatch("[^\n]+") do
+                local group = by_name[name]
+                if not group then
+                    group = { name = name, books = {} }
+                    by_name[name] = group
+                    groups[#groups + 1] = group
+                end
+                table.insert(group.books, book)
+            end
+        elseif key == "authors" then
+            table.insert(nameless.books, book)
+        end
+    end
+    table.sort(groups, function(a, b) return less(a.name, b.name) end)
+    if #nameless.books > 0 then groups[#groups + 1] = nameless end
+    for _, group in ipairs(groups) do
+        table.sort(group.books, function(a, b)
+            local sa, sb = a.series or "", b.series or ""
+            if sa ~= sb then return less(sa, sb) end
+            local ia, ib = a.series_index or 0, b.series_index or 0
+            if ia ~= ib then return ia < ib end
+            return less(a.title, b.title)
+        end)
+    end
+    return groups
+end
+
 -- Sizes in pixels for a screen. Everything is a share of the width, so all
 -- devices look the same; a screen that is wide for its height counts as narrower.
 function M.layout(w, h)

@@ -26,13 +26,17 @@ sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin
 cp -r "$P" "$D/plugins/"
 for z in sudokuplus minesweeper; do unzip -qo ".cache/$z.koplugin.zip" -d "$D/plugins"; done
 
-i=0
-for title in "Moon" "Hills" "Sea"; do
-    i=$((i + 1))
-    mkdir -p "$E/src/$i/META-INF"
-    luajit "$P/tests/make_book.lua" "$E/src/$i" "$title" "Test Author" "$i"
-    (cd "$E/src/$i" && zip -qX0 "$E/books/$title.epub" mimetype && zip -qXr "$E/books/$title.epub" . -x mimetype)
-done
+# usage: book <file below books/> <title> <shape> <authors> [series] [number]
+book() {
+    src=$E/src/$2; out=$E/books/$1; shift
+    mkdir -p "$src/META-INF" "$(dirname "$out")"
+    luajit "$P/tests/make_book.lua" "$src" "$@"
+    (cd "$src" && zip -qX0 "$out" mimetype && zip -qXr "$out" . -x mimetype)
+}
+book Moon.epub Moon 1 "Ann Bell" "Sky Tales" 2
+book Hills.epub Hills 2 "Ann Bell|Cy Dunn"
+book Sea.epub Sea 3 "Ann Bell" "Sky Tales" 1
+book Shelf/River.epub River 3 ""
 mkdir -p "$E/books/Sea.sdr" "$E/books/Hills.sdr"
 echo 'return { percent_finished = 0.43, doc_pages = 100 }' > "$E/books/Sea.sdr/metadata.epub.lua"
 echo 'return { percent_finished = 1, doc_pages = 90, summary = { status = "complete" } }' > "$E/books/Hills.sdr/metadata.epub.lua"
@@ -84,11 +88,21 @@ check "day false" "and off again"
 check "wifi false" "Wi-Fi turns off"
 check "panel-closed kkhome" "a tap below the panel closes it"
 check "menu true" "Settings opens the KOReader menu"
+check "authors Ann Bell 3, Cy Dunn 1, Unknown author 1" "Authors lists all books, also from folders not opened yet"
+check "author-books Hills Sea Moon" "an author shows the books"
+check "back-to-authors true" "closing the books goes back to the authors"
+check "home-again kkhome" "and then to the home screen"
+check "series Sky Tales 2" "Series lists the series"
+check "series-books Sea Moon" "the books of a series are in reading order"
+check "deleted Sky Tales 1" "a deleted book leaves the list"
+check "folder library" "Show folder goes to the library"
 check "panel-in-book kkhome_panel" "the panel opens in a book"
 check "library library" "Library shows the file manager"
 check "house kkhome" "the house icon in the library opens the home screen"
 check "book $E/books/Moon.epub" "a tap on a cover opens the book"
 check "after-book kkhome" "closing the book goes back to the home screen"
+check "list-book $E/books/Shelf/River.epub" "a book opens from an author"
+check "after-list-book kkhome library" "closing it goes back to the home screen, with no list left open"
 if grep -qE '^order [0-9]+% 43% Finished$' "$E/out/log.txt"; then echo "ok   the last read book is first"; else echo "FAIL the last read book is first"; fail=1; fi
 if grep -a -E "stack traceback|ERROR |attempt to " "$E/out/koreader.txt" | grep -v -E "MESA|dri2|^stack traceback:$" | head -5 | grep .; then
     echo "FAIL no Lua errors"; fail=1

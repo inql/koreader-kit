@@ -60,18 +60,21 @@ function Page:onTopSwipe(_, ges)
     return true
 end
 
--- A heading with a link on the right.
-function Page:head(title, link, callback)
+-- A heading with links on the right. The last link gets the arrow.
+function Page:head(title, links)
     local l = self.l
     local box = Geom:new{ w = l.width, h = l.head }
-    local link_text = text(link .. "  \u{203A}", l.head_font)
-    local pad = l.head   -- a wider tap area than the word
+    local row = HorizontalGroup:new{}
+    for i, link in ipairs(links) do
+        local label = text(link.label .. (i == #links and "  \u{203A}" or ""), l.head_font)
+        -- The gap before the word can be tapped too.
+        table.insert(row, Tap:new{ callback = link.callback, HorizontalGroup:new{
+            HorizontalSpan:new{ width = l.margin }, centered(label:getSize().w, l.head, label) } })
+    end
     return OverlapGroup:new{
         dimen = box,
         LeftContainer:new{ dimen = box:copy(), text(title, l.head_font, { bold = true }) },
-        RightContainer:new{ dimen = box:copy(), Tap:new{ callback = callback,
-            HorizontalGroup:new{ HorizontalSpan:new{ width = pad },
-                CenterContainer:new{ dimen = Geom:new{ w = link_text:getSize().w, h = l.head }, link_text } } } },
+        RightContainer:new{ dimen = box:copy(), row },
     }
 end
 
@@ -145,10 +148,10 @@ function Home:content()
     return VerticalGroup:new{
         self:clock(),
         VerticalSpan:new{ width = l.space },
-        self:head("Reading", "Library", home.library),
+        self:head("Reading", home.library_links()),
         LeftContainer:new{ dimen = Geom:new{ w = l.width, h = l.cover_h + l.label }, covers },
         VerticalSpan:new{ width = math.floor(l.space / 2) },
-        self:head("Apps", "All", home.all_apps),
+        self:head("Apps", { { label = "All", callback = home.all_apps } }),
         FrameContainer:new{ bordersize = l.line, radius = l.radius, padding = 0, margin = 0,
             LeftContainer:new{ dimen = Geom:new{ w = inner, h = l.apps_h - 2 * l.line }, row } },
         VerticalSpan:new{ width = l.margin },
@@ -184,7 +187,7 @@ function Apps:content()
     local top = l.status + l.head
     return VerticalGroup:new{
         VerticalSpan:new{ width = l.status },
-        self:head("Apps", "Home", self.home.close_apps),
+        self:head("Apps", { { label = "Home", callback = self.home.close_apps } }),
         VerticalSpan:new{ width = l.gap },
         LeftContainer:new{ dimen = Geom:new{ w = l.width, h = grid:getSize().h }, grid },
         VerticalSpan:new{ width = math.max(0, self.dimen.h - top - l.gap - grid:getSize().h) },
