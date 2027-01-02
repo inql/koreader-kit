@@ -128,6 +128,24 @@ function M.bar_value(x, width, min, max)
     return math.floor(min + share * (max - min) + 0.5)
 end
 
+-- Light by the clock (see light.lua): the part for now, when it started and when the next one starts.
+function M.light_part(plan, now)
+    local d = os.date("*t", now)
+    local current, since, next_at
+    for _, part in pairs(plan) do
+        local hour, min = part.at:match("^(%d+):(%d+)$")
+        for day = d.day - 1, d.day + 1 do
+            local t = os.time{ year = d.year, month = d.month, day = day, hour = tonumber(hour), min = tonumber(min) }
+            if t > now then
+                next_at = math.min(next_at or t, t)
+            elseif not since or t > since then
+                current, since = part, t
+            end
+        end
+    end
+    return current, since, next_at
+end
+
 -- Seconds until the clock shows another minute.
 function M.next_minute(now) return 60 - now % 60 end
 

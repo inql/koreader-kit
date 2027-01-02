@@ -124,3 +124,23 @@ describe("kkhome folders", function()
         assert.is_false(model.inside("/mnt", "/mnt/Books"))
     end)
 end)
+
+describe("kkhome light by the clock", function()
+    local plan = { day = { at = "07:00" }, night = { at = "21:30" } }
+    local function at(day, hour, min) return os.time{ year = 2026, month = 3, day = day, hour = hour, min = min } end
+    local function check(now, part, since, next_at)
+        local p, s, n = model.light_part(plan, now)
+        assert.equal(plan[part], p)
+        assert.same({ since, next_at }, { s, n })
+    end
+
+    it("finds the part for now and the next switch", function()
+        check(at(10, 12, 0), "day", at(10, 7, 0), at(10, 21, 30))
+        check(at(10, 23, 0), "night", at(10, 21, 30), at(11, 7, 0))
+        check(at(10, 21, 30), "night", at(10, 21, 30), at(11, 7, 0))
+    end)
+
+    it("is still the night of the day before in the early morning, also on the first of a month", function()
+        check(at(1, 6, 59), "night", at(0, 21, 30), at(1, 7, 0))
+    end)
+end)

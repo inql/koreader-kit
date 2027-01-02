@@ -77,6 +77,21 @@ local function close_to(page)
     while top() ~= fm() and name(top()) ~= page do UIManager:close(top()) end
 end
 
+-- Set KOReader's clock to this time, and wake up as after a sleep.
+local real_time = os.time
+local function wake_at(day, hour, min, sec)
+    local d = os.date("*t", real_time())
+    local shift = real_time{ year = d.year, month = d.month, day = d.day + day, hour = hour, min = min, sec = sec } - real_time()
+    rawset(os, "time", function(t) return t and real_time(t) or real_time() + shift end)
+    UIManager:broadcastEvent(Event:new("Suspend"))
+    UIManager:broadcastEvent(Event:new("Resume"))
+end
+local powerd = require("device"):getPowerDevice()
+local function light_now()
+    return powerd:frontlightIntensity() .. " " .. powerd:toNativeWarmth(powerd:frontlightWarmth()) .. " "
+        .. tostring(G_reader_settings:isTrue("night_mode"))
+end
+
 local steps = {
     -- The statistics plugin shows a message at its very first start.
     { 5, function() if name(top()) == "nil" then UIManager:close(top()) end end },
@@ -188,6 +203,21 @@ local steps = {
     { 2, function() tap_entry(top().item_table[1].text) end },
     { 4, function()
         L("list-book", reader() and reader().document.file or "none")
+        G_reader_settings:readSetting("kkhome").light = { day = { at = "07:00", brightness = 12, warmth = 1, night_mode = false },
+            night = { at = "21:00", brightness = 6, warmth = 6, night_mode = true } }
+        wake_at(0, 20, 59, 58)
+        L("light-day", light_now())
+    end },
+    { 4, function()
+        L("light-night", light_now())
+        powerd:setIntensity(9)
+        wake_at(0, 23, 0, 0)
+        L("light-by-hand", light_now())
+        powerd:turnOffFrontlight()
+        wake_at(1, 8, 0, 0)
+        L("light-off", light_now())
+        powerd:turnOnFrontlight()
+        L("light-on", light_now())
         reader():onHome()
     end },
     { 3, function() L("after-list-book", name(top()), name(UIManager._window_stack[#UIManager._window_stack - 1].widget)); UIManager:quit() end },
