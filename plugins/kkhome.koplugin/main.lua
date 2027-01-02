@@ -1,0 +1,162 @@
+-- Home screen for koreader-kit: clock, the last three books and a row of apps,
+-- with a page for all apps. It lies on top of KOReader's file manager, which is
+-- the library. Shown at start and after a book is closed.
+local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
+-- Own module names, so another plugin's "model" or "view" is never picked up.
+for _, name in ipairs({ "model", "apps", "view" }) do
+    package.preload["kkhome/" .. name] = package.preload["kkhome/" .. name] or assert(loadfile(DIR .. "/" .. name .. ".lua"))
+end
+
+local Device = require("device")
+local Dispatcher = require("dispatcher")
+local Event = require("ui/event")
+local UIManager = require("ui/uimanager")
+local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local model = require("kkhome/model")
+
+local KKHome = WidgetContainer:extend{ name = "kkhome", is_doc_only = false }
+
+-- KOReader makes a new file manager, and a new plugin instance, after each book.
+local session = { show = true }
+
+function KKHome:init()
+    Dispatcher:registerAction("kkhome_show", { category = "none", event = "KKHome", title = "Home screen", filemanager = true })
+    if self.ui.document then   -- in a book: Home comes back when it is closed
+        session.show = true
+        return
+    end
+    UIManager:nextTick(function()
+        -- The house icon in the library opens this screen.
+        self.ui.onHome = function() return self:onKKHome() end
+        if session.show then self:onKKHome() end
+    end)
+end
+
+-- Title, progress and cover of a book. Covers come from CoverBrowser's cache.
+local function book(file)
+    local out = { title = model.title(file), progress = model.progress(require("ui/widget/booklist").getBookInfo(file)) }
+    local ok, cache = pcall(require, "bookinfomanager")
+    if not ok then return out end
+    local info = cache:getBookInfo(file, true)
+    if info then
+        out.title = info.title or out.title
+        out.cover = info.cover_bb
+    end
+    return out
+end
+
+-- What the pages read and call.
+function KKHome:actions()
+    local a = { book = book }
+    function a.recent(n) return model.recent(require("readhistory").hist, n) end
+    function a.apps()
+        return model.available(require("kkhome/apps"), function(module) return self.ui[module] ~= nil end)
+    end
+    function a.row(n) return model.row(a.apps(), (G_reader_settings:readSetting("kkhome") or {}).row, n) end
+    function a.battery()
+        local powerd = Device:getPowerDevice()
+        local level = powerd:getCapacity()
+        return powerd:getBatterySymbol(powerd:isCharged(), powerd:isCharging(), level) .. " " .. level .. "%"
+    end
+    function a.library() self:close() end
+    function a.open_book(file)
+        self:close()
+        self.ui:openFile(file)
+    end
+    function a.open_app(app)
+        if app.event then
+            self.ui:handleEvent(Event:new(app.event))
+        else
+            local plugin = self.ui[app.module]
+            plugin[app.method](plugin)
+        end
+    end
+    function a.all_apps()
+        self.apps_page = require("kkhome/view").Apps:new{ home = a }
+        UIManager:show(self.apps_page, "ui")
+    end
+    function a.close_apps()
+        UIManager:close(self.apps_page, "ui")
+        self.apps_page = nil
+    end
+    function a.menu(ges, kind)
+        local menu = self.ui.menu
+        if kind == "swipe" then return menu:onSwipeShowMenu(ges) end
+        return menu:onTapShowMenu(ges)
+    end
+    return a
+end
+
+-- The covers on the screen that are not there yet or too small: the library keeps
+-- them in the size of its own grid. Also a text that changes when one is ready.
+local function cover_state(cache, files, specs)
+    local missing, state = {}, {}
+    for i, file in ipairs(files) do
+        local info = cache:getBookInfo(file, false) or {}
+        state[i] = tostring(info.cover_w)
+        if not info.cover_fetched or info.has_cover and cache.isCachedCoverInvalid(info, specs) then
+            missing[#missing + 1] = { filepath = file, cover_specs = specs }
+        end
+    end
+    return missing, table.concat(state, " ")
+end
+
+-- Make missing covers in the background, and draw the screen again when one is ready.
+function KKHome:fetch_covers()
+    local ok, cache = pcall(require, "bookinfomanager")
+    if not ok then return end
+    local files = model.recent(require("readhistory").hist, 3)
+    local asked, tries = false, 0
+    local missing, shown = cover_state(cache, files, self.cover_specs)
+    self.poll = function()
+        local state
+        missing, state = cover_state(cache, files, self.cover_specs)
+        if state ~= shown then
+            shown = state
+            self.page:rebuild()
+        end
+        -- A second job would stop the one CoverBrowser runs for the library, so wait for it.
+        if not asked and #missing > 0 and not cache:isExtractingInBackground() then
+            asked = true
+            cache:extractInBackground(missing)
+        end
+        tries = tries + 1
+        if #missing > 0 and tries < 60 then UIManager:scheduleIn(1, self.poll) end
+    end
+    if #missing > 0 then UIManager:scheduleIn(1, self.poll) end
+end
+
+function KKHome:onKKHome()
+    if self.page or self.ui.document then return true end
+    session.show = false
+    local l = model.layout(Device.screen:getWidth(), Device.screen:getHeight())
+    self.cover_specs = { max_cover_w = l.cover_w, max_cover_h = l.cover_h }
+    self.page = require("kkhome/view").Home:new{ home = self:actions() }
+    UIManager:show(self.page, "full")
+    self:fetch_covers()
+    self.tick = function()
+        self.page:tick()
+        self:schedule_tick()
+    end
+    self:schedule_tick()
+    return true
+end
+
+function KKHome:schedule_tick() UIManager:scheduleIn(model.next_minute(os.time()), self.tick) end
+
+function KKHome:close()
+    for _, job in ipairs({ "tick", "poll" }) do
+        if self[job] then UIManager:unschedule(self[job]) end
+        self[job] = nil
+    end
+    if self.apps_page then UIManager:close(self.apps_page) end
+    if self.page then UIManager:close(self.page, "full") end
+    self.page, self.apps_page = nil, nil
+end
+
+-- No clock updates while asleep.
+function KKHome:onSuspend() if self.tick then UIManager:unschedule(self.tick) end end
+function KKHome:onResume() if self.tick then self:onSuspend(); self.tick() end end
+function KKHome:onCloseWidget() self:close() end
+
+return KKHome

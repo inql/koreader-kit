@@ -1,0 +1,230 @@
+-- The full-screen pages: the home screen and the list of all apps.
+local Blitbuffer = require("ffi/blitbuffer")
+local CenterContainer = require("ui/widget/container/centercontainer")
+local Device = require("device")
+local Font = require("ui/font")
+local FrameContainer = require("ui/widget/container/framecontainer")
+local Geom = require("ui/geometry")
+local GestureRange = require("ui/gesturerange")
+local HorizontalGroup = require("ui/widget/horizontalgroup")
+local HorizontalSpan = require("ui/widget/horizontalspan")
+local ImageWidget = require("ui/widget/imagewidget")
+local InputContainer = require("ui/widget/container/inputcontainer")
+local LeftContainer = require("ui/widget/container/leftcontainer")
+local OverlapGroup = require("ui/widget/overlapgroup")
+local RightContainer = require("ui/widget/container/rightcontainer")
+local TextBoxWidget = require("ui/widget/textboxwidget")
+local TextWidget = require("ui/widget/textwidget")
+local UIManager = require("ui/uimanager")
+local VerticalGroup = require("ui/widget/verticalgroup")
+local VerticalSpan = require("ui/widget/verticalspan")
+local datetime = require("datetime")
+local model = require("kkhome/model")
+local Screen = Device.screen
+
+local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
+
+-- A font face whose size is `px` pixels on every screen.
+local function face(name, px)
+    return Font:getFace(name, math.max(1, math.floor(px * 100 / Screen:scaleBySize(100))))
+end
+
+local function text(str, px, opts)
+    opts = opts or {}
+    return TextWidget:new{ text = str, face = face(opts.bold and "tfont" or "cfont", px), max_width = opts.width }
+end
+
+-- Anything that can be tapped.
+local Tap = InputContainer:extend{}
+function Tap:init()
+    local size = self[1]:getSize()
+    self.dimen = Geom:new{ w = size.w, h = size.h }
+    self.ges_events = { Tap = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } } }
+end
+function Tap:onTap()
+    self.callback()
+    return true
+end
+
+local function centered(w, h, widget)
+    return CenterContainer:new{ dimen = Geom:new{ w = w, h = h }, widget }
+end
+
+local Page = InputContainer:extend{ covers_fullscreen = true }
+
+function Page:init()
+    self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
+    self.l = model.layout(self.dimen.w, self.dimen.h)
+    if Device:isTouchDevice() then
+        local top = Geom:new{ x = 0, y = 0, w = self.dimen.w, h = math.floor(self.dimen.h / 8) }
+        self.ges_events = {
+            TopTap = { GestureRange:new{ ges = "tap", range = top } },
+            TopSwipe = { GestureRange:new{ ges = "swipe", range = top } },
+        }
+    end
+    if Device:hasKeys() then self.key_events = { Back = { { Device.input.group.Back } } } end
+    self:build()
+end
+
+function Page:build()
+    self[1] = FrameContainer:new{
+        background = Blitbuffer.COLOR_WHITE, bordersize = 0, padding = 0,
+        width = self.dimen.w, height = self.dimen.h,
+        CenterContainer:new{ dimen = self.dimen, ignore = "height", self:content() },
+    }
+end
+
+function Page:rebuild()
+    if self[1] then self[1]:free() end
+    self:build()
+    UIManager:setDirty(self, "ui")
+end
+
+function Page:onSetDimensions() self:init(); UIManager:setDirty(self, "full") end
+function Page:onTopTap(_, ges) return self.home.menu(ges, "tap") end
+function Page:onTopSwipe(_, ges) return self.home.menu(ges, "swipe") end
+
+-- A heading with a link on the right.
+function Page:head(title, link, callback)
+    local l = self.l
+    local box = Geom:new{ w = l.width, h = l.head }
+    local link_text = text(link .. "  \u{203A}", l.head_font)
+    local pad = l.head   -- a wider tap area than the word
+    return OverlapGroup:new{
+        dimen = box,
+        LeftContainer:new{ dimen = box:copy(), text(title, l.head_font, { bold = true }) },
+        RightContainer:new{ dimen = box:copy(), Tap:new{ callback = callback,
+            HorizontalGroup:new{ HorizontalSpan:new{ width = pad },
+                CenterContainer:new{ dimen = Geom:new{ w = link_text:getSize().w, h = l.head }, link_text } } } },
+    }
+end
+
+function Page:app(app, w, h)
+    local l = self.l
+    return Tap:new{
+        callback = function() self.home.open_app(app) end,
+        centered(w, h, VerticalGroup:new{
+            ImageWidget:new{ file = DIR .. "/icons/" .. app.id .. ".svg", width = l.icon, height = l.icon,
+                alpha = true, is_icon = true },
+            VerticalSpan:new{ width = l.gap / 4 },
+            text(app.label, l.label_font, { width = w - l.gap / 2 }),
+        }),
+    }
+end
+
+local Home = Page:extend{ name = "kkhome" }
+
+function Home:cover(file)
+    local l = self.l
+    local book = self.home.book(file)
+    local inner
+    if book.cover then
+        local bw, bh = book.cover:getWidth(), book.cover:getHeight()
+        local scale = math.min(l.cover_w / bw, l.cover_h / bh)
+        inner = ImageWidget:new{ image = book.cover, image_disposable = true,
+            width = math.floor(bw * scale), height = math.floor(bh * scale) }
+    else
+        local pad = l.gap
+        inner = TextBoxWidget:new{ text = book.title, face = face("tfont", l.head_font), alignment = "center",
+            width = l.cover_w - 2 * pad, height = l.cover_h - 2 * pad, height_adjust = true,
+            height_overflow_show_ellipsis = true }
+    end
+    return Tap:new{
+        callback = function() self.home.open_book(file) end,
+        VerticalGroup:new{
+            FrameContainer:new{ bordersize = l.line, padding = 0, margin = 0, radius = 0,
+                centered(l.cover_w - 2 * l.line, l.cover_h - 2 * l.line, inner) },
+            centered(l.cover_w, l.label, text(book.progress, l.label_font)),
+        },
+    }
+end
+
+-- Battery, time and date as texts.
+function Home:now()
+    local now = os.time()
+    return self.home.battery(), datetime.secondsToHour(now, G_reader_settings:isTrue("twelve_hour_clock")),
+        datetime.secondsToDate(now, true)
+end
+
+function Home:clock()
+    local l = self.l
+    local battery, time, date = self:now()
+    self.battery_text = text(battery, l.status_font)
+    self.time_text = text(time, l.clock_font, { bold = true })
+    self.date_text = text(date, l.date_font)
+    return VerticalGroup:new{
+        RightContainer:new{ dimen = Geom:new{ w = l.width, h = l.status }, self.battery_text },
+        VerticalSpan:new{ width = l.space },
+        centered(l.width, l.clock, self.time_text),
+        centered(l.width, l.date, self.date_text),
+    }
+end
+
+function Home:content()
+    local l, home = self.l, self.home
+    local files = home.recent(3)
+    local covers = HorizontalGroup:new{ align = "top" }
+    for i, file in ipairs(files) do
+        if i > 1 then table.insert(covers, HorizontalSpan:new{ width = l.gap }) end
+        table.insert(covers, self:cover(file))
+    end
+    if #files == 0 then
+        covers = centered(l.width, l.cover_h + l.label, text("No books opened yet", l.date_font))
+    end
+    local apps, row = home.row(4), HorizontalGroup:new{}
+    local inner = l.width - 2 * l.line
+    for _, app in ipairs(apps) do
+        table.insert(row, self:app(app, math.floor(inner / 4), l.apps_h - 2 * l.line))
+    end
+    return VerticalGroup:new{
+        self:clock(),
+        VerticalSpan:new{ width = l.space },
+        self:head("Reading", "Library", home.library),
+        LeftContainer:new{ dimen = Geom:new{ w = l.width, h = l.cover_h + l.label }, covers },
+        VerticalSpan:new{ width = math.floor(l.space / 2) },
+        self:head("Apps", "All", home.all_apps),
+        FrameContainer:new{ bordersize = l.line, radius = l.radius, padding = 0, margin = 0,
+            LeftContainer:new{ dimen = Geom:new{ w = inner, h = l.apps_h - 2 * l.line }, row } },
+        VerticalSpan:new{ width = l.margin },
+    }
+end
+
+function Home:onBack() self.home.library(); return true end
+
+-- The minute changed: new texts, and only the top of the screen is refreshed.
+function Home:tick()
+    local battery, time, date = self:now()
+    self.battery_text:setText(battery)
+    self.time_text:setText(time)
+    self.date_text:setText(date)
+    local l = self.l
+    UIManager:setDirty(self, function()
+        return "ui", Geom:new{ x = 0, y = 0, w = self.dimen.w, h = l.status + l.space + l.clock + l.date }
+    end)
+end
+
+local Apps = Page:extend{ name = "kkhome_apps" }
+
+function Apps:content()
+    local l = self.l
+    local cols, apps = 3, self.home.apps()
+    local cell = math.floor(l.width / cols)
+    local grid = VerticalGroup:new{ align = "left" }
+    for i = 1, #apps, cols do
+        local row = HorizontalGroup:new{}
+        for j = i, math.min(i + cols - 1, #apps) do table.insert(row, self:app(apps[j], cell, l.grid_cell)) end
+        table.insert(grid, row)
+    end
+    local top = l.status + l.head
+    return VerticalGroup:new{
+        VerticalSpan:new{ width = l.status },
+        self:head("Apps", "Home", self.home.close_apps),
+        VerticalSpan:new{ width = l.gap },
+        LeftContainer:new{ dimen = Geom:new{ w = l.width, h = grid:getSize().h }, grid },
+        VerticalSpan:new{ width = math.max(0, self.dimen.h - top - l.gap - grid:getSize().h) },
+    }
+end
+
+function Apps:onBack() self.home.close_apps(); return true end
+
+return { Home = Home, Apps = Apps }

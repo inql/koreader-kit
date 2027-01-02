@@ -1,0 +1,79 @@
+#!/bin/sh
+# The home screen in the real desktop KOReader, without ZenOS, at a device's
+# screen size. Needs: luajit, unzip, xz, zip. Files: .cache/home-<device>.
+# usage: run.sh [kobo-sage|kindle-pw3|pocketbook-628] [--open]
+#   default  headless: clicks through the pages, checks, screenshots in out/
+#   --open   opens a half-size window to click in; exit KOReader to stop
+set -eu
+REPO=$(cd "$(dirname "$0")/../../.." && pwd)
+cd "$REPO"
+P=plugins/kkhome.koplugin
+NAME=${1:-kobo-sage}
+case $NAME in
+    kobo-sage) W=1440 H=1920 DPI=300 ;;
+    kindle-pw3) W=1072 H=1448 DPI=300 ;;
+    pocketbook-628) W=758 H=1024 DPI=212 ;;
+    *) echo "no screen size for $NAME" >&2; exit 2 ;;
+esac
+./tools/fetch.sh >/dev/null
+./tools/fetch.sh "$P/vendor.lock" >/dev/null
+E=$REPO/.cache/home-$NAME
+rm -rf "$E"; mkdir -p "$E/out" "$E/books"
+tar -xJf .cache/koreader-linux-x86_64.tar.xz -C "$E"
+D=$E/lib/koreader
+# The desktop build thinks it is a Kobo when /usr/bin/hwdetect exists (CachyOS).
+sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' "$D/frontend/device.lua"
+cp -r "$P" "$D/plugins/"
+for z in sudokuplus minesweeper; do unzip -qo ".cache/$z.koplugin.zip" -d "$D/plugins"; done
+
+i=0
+for title in "Moon" "Hills" "Sea"; do
+    i=$((i + 1))
+    mkdir -p "$E/src/$i/META-INF"
+    luajit "$P/tests/make_book.lua" "$E/src/$i" "$title" "Test Author" "$i"
+    (cd "$E/src/$i" && zip -qX0 "$E/books/$title.epub" mimetype && zip -qXr "$E/books/$title.epub" . -x mimetype)
+done
+mkdir -p "$E/books/Sea.sdr" "$E/books/Hills.sdr"
+echo 'return { percent_finished = 0.43, doc_pages = 100 }' > "$E/books/Sea.sdr/metadata.epub.lua"
+echo 'return { percent_finished = 1, doc_pages = 90, summary = { status = "complete" } }' > "$E/books/Hills.sdr/metadata.epub.lua"
+cat > "$D/history.lua" <<EOF
+return { { time = 1700000300, file = "$E/books/Sea.epub" }, { time = 1700000250, file = "$E/books/Gone.epub" },
+    { time = 1700000200, file = "$E/books/Hills.epub" }, { time = 1700000100, file = "$E/books/Moon.epub" } }
+EOF
+cat > "$D/settings.reader.lua" <<EOF
+return { home_dir = "$E/books", lastdir = "$E/books", start_with = "filemanager", quickstart_shown_version = 999999999999,
+    color_rendering = false, check_for_updates = false, kkhome = { row = { "sudoku", "minesweeper", "notes", "stats" } } }
+EOF
+
+# Not the full path: KOReader would load every plugin twice.
+export KO_HOME=. SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000
+cd "$D"
+if [ "${2:-}" = --open ]; then
+    EMULATE_READER_W=$((W / 2)) EMULATE_READER_H=$((H / 2)) EMULATE_READER_DPI=$((DPI / 2)) ./koreader.sh >"$E/out/koreader.txt" 2>&1
+    exit
+fi
+mkdir -p patches; cp "$REPO/$P/tests/2-zz-home.lua" patches/
+KK_E2E_OUT=$E/out SDL_VIDEODRIVER=offscreen EMULATE_READER_W=$W EMULATE_READER_H=$H EMULATE_READER_DPI=$DPI \
+    timeout 90 ./koreader.sh >"$E/out/koreader.txt" 2>&1 || true
+
+fail=0
+check() { if grep -qx -- "$1" "$E/out/log.txt"; then echo "ok   $2"; else echo "FAIL $2"; fail=1; fi; }
+check "start kkhome" "starts on the home screen"
+check "covers 3" "three covers, made in the background"
+check "fits true" "the page fits the screen"
+check "all kkhome_apps" "All opens the app page"
+check "sudoku-opens true" "Sudoku opens"
+check "minesweeper-opens true" "Minesweeper opens"
+check "menu true" "a tap at the top opens the KOReader menu"
+check "library library" "Library shows the file manager"
+check "house kkhome" "the house icon in the library opens the home screen"
+check "book $E/books/Moon.epub" "a tap on a cover opens the book"
+check "after-book kkhome" "closing the book goes back to the home screen"
+if grep -qE '^order [0-9]+% 43% Finished$' "$E/out/log.txt"; then echo "ok   the last read book is first"; else echo "FAIL the last read book is first"; fail=1; fi
+if grep -a -E "stack traceback|ERROR |attempt to " "$E/out/koreader.txt" | grep -v -E "MESA|dri2|^stack traceback:$" | head -5 | grep .; then
+    echo "FAIL no Lua errors"; fail=1
+else
+    echo "ok   no Lua errors"
+fi
+echo "screenshots: $E/out"
+exit "$fail"

@@ -21,8 +21,15 @@ jobs:
         run: ./profiles/kobo-sage/tests/e2e/run.sh
       - name: Desktop end-to-end (pocketbook-628)
         run: ./profiles/pocketbook-628/tests/e2e/run.sh
+      - name: Home screen at each device's size
+        run: |
+          ./plugins/kkhome.koplugin/tests/run.sh kobo-sage
+          ./plugins/kkhome.koplugin/tests/run.sh kindle-pw3
+          ./plugins/kkhome.koplugin/tests/run.sh pocketbook-628
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: e2e-screenshots
-          path: .cache/e2e/out
+          path: |
+            .cache/e2e/out
+            .cache/home-*/out
