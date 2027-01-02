@@ -106,3 +106,21 @@ describe("kkhome authors and series", function()
         assert.same({ "Sky: Moon Sea" }, show("series"))
     end)
 end)
+
+describe("kkhome folders", function()
+    it("come after the apps, when they exist", function()
+        local apps = model.available({ { id = "a", module = "a" }, { id = "b", module = "b" } },
+            function(module) return module == "b" end,
+            { { id = "news", path = "/news" }, { id = "gone", path = "/gone" } },
+            function(path) return path == "/news" end)
+        assert.same({ "b", "news" }, { apps[1].id, apps[2].id })
+        assert.is_nil(apps[3])
+    end)
+
+    it("knows what is inside the library", function()
+        assert.is_true(model.inside("/mnt/Books", "/mnt/Books/"))
+        assert.is_true(model.inside("/mnt/Books/Shelf", "/mnt/Books"))
+        assert.is_false(model.inside("/mnt/Books2", "/mnt/Books"))
+        assert.is_false(model.inside("/mnt", "/mnt/Books"))
+    end)
+end)

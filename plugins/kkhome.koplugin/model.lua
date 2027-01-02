@@ -2,13 +2,22 @@
 -- tests can run it.
 local M = {}
 
--- The apps whose module is loaded, in catalog order.
-function M.available(catalog, has)
+-- The apps whose module is loaded, in catalog order, then the folders that exist.
+function M.available(catalog, has, folders, exists)
     local out = {}
     for _, app in ipairs(catalog) do
         if has(app.module) then out[#out + 1] = app end
     end
+    for _, folder in ipairs(folders or {}) do
+        if exists(folder.path) then out[#out + 1] = folder end
+    end
     return out
+end
+
+-- Is `path` the folder `dir` or inside it?
+function M.inside(path, dir)
+    dir = dir:gsub("/+$", "")
+    return path == dir or path:sub(1, #dir + 1) == dir .. "/"
 end
 
 -- The apps in the home screen row: the ids in `wanted` that are available, then

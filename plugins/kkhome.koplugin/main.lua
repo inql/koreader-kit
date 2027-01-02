@@ -14,6 +14,8 @@ local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local datetime = require("datetime")
+local filemanagerutil = require("apps/filemanager/filemanagerutil")
+local lfs = require("libs/libkoreader-lfs")
 local model = require("kkhome/model")
 
 local KKHome = WidgetContainer:extend{ name = "kkhome", is_doc_only = false }
@@ -92,20 +94,27 @@ function KKHome:buttons()
     return out
 end
 
+local function settings() return G_reader_settings:readSetting("kkhome") or {} end
+
 -- What the pages read and call.
 function KKHome:actions()
     local a = { book = book }
     function a.recent(n) return model.recent(require("readhistory").hist, n) end
     function a.apps()
-        return model.available(require("kkhome/apps"), function(module) return self.ui[module] ~= nil end)
+        return model.available(require("kkhome/apps"), function(module) return self.ui[module] ~= nil end,
+            settings().folders, function(path) return lfs.attributes(path, "mode") == "directory" end)
     end
-    function a.row(n) return model.row(a.apps(), (G_reader_settings:readSetting("kkhome") or {}).row, n) end
+    function a.row(n) return model.row(a.apps(), settings().row, n) end
     function a.battery()
         local powerd = Device:getPowerDevice()
         local level = powerd:getCapacity()
         return powerd:getBatterySymbol(powerd:isCharged(), powerd:isCharging(), level) .. " " .. level .. "%"
     end
-    function a.library() self:close() end
+    function a.library()
+        local home, chooser = filemanagerutil.getHomeFolder(), self.ui.file_chooser
+        self:close()
+        if not model.inside(chooser.path, home) then chooser:changeToPath(home) end   -- after News or Files
+    end
     function a.library_links()
         local links = {}
         if pcall(require, "bookinfomanager") then   -- CoverBrowser is on
@@ -124,7 +133,10 @@ function KKHome:actions()
         self.ui:openFile(file)
     end
     function a.open_app(app)
-        if app.event then
+        if app.path then
+            self:close()
+            self.ui.file_chooser:changeToPath(app.path)
+        elseif app.event then
             self.ui:handleEvent(Event:new(app.event))
         else
             local plugin = self.ui[app.module]

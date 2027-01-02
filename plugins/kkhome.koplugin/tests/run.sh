@@ -37,7 +37,7 @@ book Moon.epub Moon 1 "Ann Bell" "Sky Tales" 2
 book Hills.epub Hills 2 "Ann Bell|Cy Dunn"
 book Sea.epub Sea 3 "Ann Bell" "Sky Tales" 1
 book Shelf/River.epub River 3 ""
-mkdir -p "$E/books/Sea.sdr" "$E/books/Hills.sdr"
+mkdir -p "$E/news" "$E/books/Sea.sdr" "$E/books/Hills.sdr"
 echo 'return { percent_finished = 0.43, doc_pages = 100 }' > "$E/books/Sea.sdr/metadata.epub.lua"
 echo 'return { percent_finished = 1, doc_pages = 90, summary = { status = "complete" } }' > "$E/books/Hills.sdr/metadata.epub.lua"
 cat > "$D/history.lua" <<EOF
@@ -46,7 +46,9 @@ return { { time = 1700000300, file = "$E/books/Sea.epub" }, { time = 1700000250,
 EOF
 cat > "$D/settings.reader.lua" <<EOF
 return { home_dir = "$E/books", lastdir = "$E/books", start_with = "filemanager", quickstart_shown_version = 999999999999,
-    color_rendering = false, check_for_updates = false, kkhome = { row = { "sudoku", "minesweeper", "notes", "stats" } } }
+    color_rendering = false, check_for_updates = false, kkhome = { row = { "sudoku", "minesweeper", "notes", "stats" },
+        folders = { { id = "news", label = "News", path = "$E/news" }, { id = "files", label = "Files", path = "$E" },
+            { id = "files", label = "No folder", path = "$E/nothing" } } } }
 EOF
 
 # Not the full path: KOReader would load every plugin twice.
@@ -96,6 +98,9 @@ check "series Sky Tales 2" "Series lists the series"
 check "series-books Sea Moon" "the books of a series are in reading order"
 check "deleted Sky Tales 1" "a deleted book leaves the list"
 check "folder library" "Show folder goes to the library"
+check "news library $E/news" "News opens its folder"
+check "no-folder true" "a folder that does not exist has no tile"
+check "library-path $E/books" "Library goes back to the books after News"
 check "panel-in-book kkhome_panel" "the panel opens in a book"
 check "library library" "Library shows the file manager"
 check "house kkhome" "the house icon in the library opens the home screen"
