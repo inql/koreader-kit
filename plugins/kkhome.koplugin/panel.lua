@@ -64,9 +64,11 @@ function Panel:build()
     local group = VerticalGroup:new{
         VerticalSpan:new{ width = l.gap },
         self:sides(text(self.home.time(), l.head_font, { bold = true }), text(self.home.battery(), l.label_font)),
-        VerticalSpan:new{ width = l.gap },
-        self:buttons(),
     }
+    for _, row in ipairs(self.home.buttons()) do
+        table.insert(group, VerticalSpan:new{ width = l.gap })
+        table.insert(group, self:buttons(row))
+    end
     for _, light in ipairs(self.home.lights()) do
         table.insert(group, VerticalSpan:new{ width = l.gap })
         table.insert(group, self:light(light))
@@ -90,9 +92,8 @@ function Panel:sides(left, right)
         RightContainer:new{ dimen = box:copy(), right } }
 end
 
-function Panel:buttons()
+function Panel:buttons(list)
     local l, row = self.l, HorizontalGroup:new{}
-    local list = self.home.buttons()
     local w = math.floor((l.width - (#list - 1) * l.gap) / #list)
     for i, b in ipairs(list) do
         if i > 1 then table.insert(row, HorizontalSpan:new{ width = l.gap }) end
