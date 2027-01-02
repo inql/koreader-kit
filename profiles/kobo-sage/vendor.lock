@@ -2,7 +2,7 @@
 # koreader-kobo, not kobov5: the Sage runs the 4.x firmware line.
 koreader-kobo.zip  https://github.com/koreader/koreader/releases/download/v2026.07.1/koreader-kobo-v2026.07.1.zip  0f36a62ce73b12516f969e4ad7862cc06920afb03c7bd4db29a0d990bdd84b2f
 KoboRoot-nickelmenu.tgz  https://github.com/pgaskin/NickelMenu/releases/download/v0.6.0/KoboRoot.tgz  322ff9aa863860e8f5f7e0b55cae561c54bf95983b9bce1d19819d1225d064af
-ink-away.koplugin.zip  https://github.com/EmirErtorer/ink-away.koplugin/releases/download/v4.8.0/ink-away.koplugin-v4.8.0.zip  4b8ae56ddca48d4fedcf3aa8f2a889c5c3ba6b90cfafcda2dc2e35658fc321d3
+ink-away.koplugin.zip  https://github.com/EmirErtorer/ink-away.koplugin/releases/download/v4.8.3/ink-away.koplugin-v4.8.3.zip  fd50ea1072def8883093235c954d9f9fb97b6286db341f426dc4326fa5752711
 sudokuplus.koplugin.zip  https://github.com/Borisvl/sudokuplus.koplugin/releases/download/v1.2.0/sudokuplus.koplugin.zip  6d17574f6a09c36e01c77cc20efdfd0b2e0c3ee9d2e5ca545975db3d89dab038
 # Rakuyomi's Kindle build is its build for Kobo too (32-bit ARM).
 rakuyomi.koplugin.zip  https://github.com/yuuki-kagura/rakuyomi/releases/download/v1.43.12/rakuyomi-kindle.zip  702d6dbb99edea98d9f473e32f8817e572ad72637887b4b54a52111ba8f6454a
