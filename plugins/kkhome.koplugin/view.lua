@@ -170,12 +170,21 @@ end
 
 function Home:onBack() self.home.open_library(); return true end
 
+-- Is the whole page below something else, such as an app?
+function Home:covered()
+    for w in UIManager:topdown_widgets_iter() do
+        if w == self then return false end
+        if w.covers_fullscreen then return true end
+    end
+end
+
 -- The minute changed: new texts, and only the top of the screen is refreshed.
 function Home:tick()
     local battery, time, date = self:now()
     self.battery_text:setText(battery)
     self.time_text:setText(time)
     self.date_text:setText(date)
+    if self:covered() then return end   -- a refresh would disturb drawing in Ink Away
     local l = self.l
     UIManager:setDirty(self, function()
         return "ui", Geom:new{ x = 0, y = 0, w = self.dimen.w, h = l.status + l.space + l.clock + l.date }

@@ -85,13 +85,14 @@ with a page for the library and one for all apps. It lies on top of KOReader's o
 file manager, which shows the folders, and does not need ZenOS. No profile installs it yet.
 
 ```sh
-./plugins/kkhome.koplugin/tests/run.sh kobo-sage          # click test, screenshots in .cache/home-kobo-sage/out
+./plugins/kkhome.koplugin/tests/run.sh kobo-sage          # click test, screenshots in .cache/home-kobo-sage-*/out
 ./plugins/kkhome.koplugin/tests/run.sh kobo-sage --open   # try it in a window (also kindle-pw3, pocketbook-628)
 ```
 
 - A tap or swipe down at the top opens a panel: Wi-Fi, night mode, sleep, KOReader's
-  settings, brightness and warmth. It shows only what the device has. The action
-  "Quick panel" opens it from a gesture, also in a book.
+  settings, brightness and warmth. It shows only what the device has. In a book the swipe
+  opens it too, with a "Home" button that closes the book, and a tap still opens KOReader's
+  menu. The action "Quick panel" opens it from a gesture.
 - Gestures set for the library in KOReader's gesture manager, such as corner taps, work on
   the home screen and the apps page too. A button or cover under the finger goes first.
 - "Library" shows the covers of all books in the library folder and its subfolders, sorted

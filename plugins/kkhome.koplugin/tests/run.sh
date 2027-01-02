@@ -1,8 +1,11 @@
 #!/bin/sh
 # The home screen in the real desktop KOReader, without ZenOS, at a device's
-# screen size. Needs: luajit, unzip, xz, zip. Files: .cache/home-<device>.
-# usage: run.sh [kobo-sage|kindle-pw3|pocketbook-628] [--open]
-#   default  headless: clicks through the pages, checks, screenshots in out/
+# screen size. Needs: luajit, unzip, xz, zip. Files: .cache/home-<device>-<part>.
+# usage: run.sh [kobo-sage|kindle-pw3|pocketbook-628] [pages|tiles|apps|--open]
+#   default  headless, all parts at the same time: clicks, checks, screenshots in out/
+#   pages    the home screen, the panel, the library and the page of a book
+#   tiles    the tiles on the home screen, statistics, and the light by the clock
+#   apps     the catalog, notes and manga, and the panel in a book
 #   --open   opens a half-size window to click in; exit KOReader to stop
 set -eu
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -17,7 +20,17 @@ case $NAME in
 esac
 ./tools/fetch.sh >/dev/null
 ./tools/fetch.sh "$P/vendor.lock" >/dev/null
-E=$REPO/.cache/home-$NAME
+PART=${2:-}
+if [ -z "$PART" ]; then
+    for p in pages tiles apps; do
+        (sh "$P/tests/run.sh" "$NAME" "$p" >".cache/home-$NAME-$p.txt" 2>&1 || echo "FAIL part $p" >>".cache/home-$NAME-$p.txt") &
+    done
+    wait
+    cat ".cache/home-$NAME-pages.txt" ".cache/home-$NAME-tiles.txt" ".cache/home-$NAME-apps.txt"
+    ! grep -q "^FAIL" ".cache/home-$NAME-pages.txt" ".cache/home-$NAME-tiles.txt" ".cache/home-$NAME-apps.txt"
+    exit
+fi
+E=$REPO/.cache/home-$NAME-${PART#--}
 rm -rf "$E"; mkdir -p "$E/out" "$E/books"
 tar -xJf .cache/koreader-linux-x86_64.tar.xz -C "$E"
 D=$E/lib/koreader
@@ -25,6 +38,11 @@ D=$E/lib/koreader
 sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' "$D/frontend/device.lua"
 cp -r "$P" "$D/plugins/"
 for z in sudokuplus minesweeper appstore; do unzip -qo ".cache/$z.koplugin.zip" -d "$D/plugins"; done
+# Notes and manga, as in the Sage's profile. Two Rakuyomis would share one socket, so only here.
+if [ "$NAME-$PART" = kobo-sage-apps ]; then
+    unzip -qo .cache/ink-away.koplugin.zip -d "$D/plugins"
+    unzip -qo .cache/rakuyomi-desktop.zip -d "$D/plugins"
+fi
 
 # usage: book <file below books/> <title> <shape> <authors> [series] [number] [description]
 book() {
@@ -42,6 +60,7 @@ i=0
 for t in Amber Birch Cedar Dune Ember Fjord Grove Harbour Island Juniper Kestrel Lantern; do
     i=$((i + 1)); book "More/$t.epub" "$t" $((i % 3 + 1)) "Max Roe"
 done
+zip -qj "$E/chapter.cbz" "$D/resources/koreader.png"
 mkdir -p "$E/news" "$E/books/Sea.sdr" "$E/books/Hills.sdr"
 echo 'return { percent_finished = 0.43, doc_pages = 100 }' > "$E/books/Sea.sdr/metadata.epub.lua"
 echo 'return { percent_finished = 1, doc_pages = 90, summary = { status = "complete" } }' > "$E/books/Hills.sdr/metadata.epub.lua"
@@ -51,7 +70,7 @@ return { { time = 1700000300, file = "$E/books/Sea.epub" }, { time = 1700000250,
 EOF
 cat > "$D/settings.reader.lua" <<EOF
 return { home_dir = "$E/books", lastdir = "$E/books", start_with = "filemanager", quickstart_shown_version = 999999999999,
-    color_rendering = false, check_for_updates = false, kkhome = { row = { "sudoku", "minesweeper", "notes", "stats" },
+    color_rendering = false, check_for_updates = false, kkhome = { row = { "sudoku", "minesweeper", "no-such-app", "stats" },
         folders = { { id = "news", label = "News", path = "$E/news" }, { id = "files", label = "Files", path = "$E" },
             { id = "files", label = "No folder", path = "$E/nothing" } } } }
 EOF
@@ -62,16 +81,68 @@ export KK_LIGHT_MAX=$LIGHT KK_WARMTH_MAX=$WARMTH KK_SLEEP=$SLEEP
 cd "$D"
 mkdir -p patches; cp "$REPO/$P/tests/2-aa-device.lua" patches/
 # reader.lua, not koreader.sh: KOReader is then its own emulator, with a light and Wi-Fi.
-if [ "${2:-}" = --open ]; then
+if [ "$PART" = --open ]; then
     EMULATE_READER_W=$((W / 2)) EMULATE_READER_H=$((H / 2)) EMULATE_READER_DPI=$((DPI / 2)) ./reader.lua >"$E/out/koreader.txt" 2>&1
     exit
 fi
 cp "$REPO/$P/tests/2-zz-home.lua" patches/
-KK_E2E_OUT=$E/out SDL_VIDEODRIVER=offscreen EMULATE_READER_W=$W EMULATE_READER_H=$H EMULATE_READER_DPI=$DPI \
+KK_E2E_OUT=$E/out KK_PART=$PART SDL_VIDEODRIVER=offscreen EMULATE_READER_W=$W EMULATE_READER_H=$H EMULATE_READER_DPI=$DPI \
     timeout 120 ./reader.lua >"$E/out/koreader.txt" 2>&1 || true
 
 fail=0
 check() { if grep -qx -- "$1" "$E/out/log.txt"; then echo "ok   $2"; else echo "FAIL $2"; fail=1; fi; }
+# Rakuyomi logs an error for each look at its server while that starts.
+finish() {
+    if grep -a -E "stack traceback|ERROR |attempt to " "$E/out/koreader.txt" | grep -v -E "MESA|dri2|/health-check connect|^stack traceback:$" | head -5 | grep .; then
+        echo "FAIL no Lua errors"; fail=1
+    else
+        echo "ok   no Lua errors"
+    fi
+    echo "screenshots: $E/out"
+    exit "$fail"
+}
+if [ "$PART" = apps ]; then
+    check "apps-fit true" "the apps page fits the screen with more apps"
+    check "catalog true" "Get books opens the OPDS catalog"
+    check "catalog-closed kkhome_apps" "and after a download it closes to the apps page"
+    check "catalog-book $E/books/More/Birch.epub" "a downloaded book can be read at once"
+    check "after-catalog-book kkhome" "and closing it goes back to the home screen"
+    check "book-edge true true" "a swipe down along the edge still sets the light in a book"
+    check "book-swipe kkhome_panel" "a swipe down from the top opens the panel in a book"
+    check "book-tap true" "a tap there still opens KOReader's menu"
+    check "book-home kkhome" "Home in the panel closes the book"
+    if [ "$NAME" = kobo-sage ]; then
+        check "notes inkaway_view" "Notes opens Ink Away"
+        check "notes-tick 0" "the clock does not refresh the screen below it"
+        check "notes-closed kkhome_apps" "closing it goes back to the apps page"
+        check "manga library_view" "Manga opens Rakuyomi"
+        check "manga-closed kkhome_apps" "closing it goes back to the apps page"
+        check "manga-reader $E/chapter.cbz" "a chapter opens in the reader"
+        check "manga-back library_view kkhome" "going back shows Rakuyomi, with the home screen below"
+    fi
+    finish
+fi
+if [ "$PART" = tiles ]; then
+    check "row Sudoku, Minesweeper, Reading days" "only the chosen tiles are on the home screen"
+    check "row-less Sudoku, Reading days | Add" "a tile can be taken off, and there is room to add one"
+    check "pick kkhome_apps Add to the home screen  false" "Add opens the apps that are not there yet"
+    check "row-more kkhome Sudoku, Reading days, News" "a folder can be added"
+    check "row-full true" "there is no room for a fifth"
+    check "still-apps kkhome_apps" "a tile can be taken off on the apps page"
+    check "row-apps-page Sudoku, Reading days, Search" "and the home screen shows it"
+    check "facts  42 min | Read today  3 | Days in a row" "the statistics can be picked, with their numbers"
+    check "row-facts Sudoku, Reading days, Read today, Days in a row" "and are on the home screen"
+    check "day-view true" "a tap on the time opens the day"
+    check "list-book $E/books/Shelf/River.epub" "a book opens from an author"
+    check "after-list-book kkhome library" "closing it goes back to the home screen, with no list left open"
+    if [ "$WARMTH" = 0 ]; then DAY=0 NIGHT=0; else DAY=1 NIGHT=6; fi
+    check "light-day 12 $DAY false" "the light for the day is set in a book"
+    check "light-night 6 $NIGHT true" "at the set time it changes to the night light"
+    check "light-by-hand 9 $NIGHT true" "a level set by hand stays after a sleep"
+    check "light-off 0 $DAY false" "a light that is off stays off in the morning"
+    check "light-on 12 $DAY false" "and has the level of the day when it is turned on"
+    finish
+fi
 check "start kkhome" "starts on the home screen"
 check "covers 3" "three covers, made in the background"
 check "fits true" "the page fits the screen"
@@ -144,29 +215,5 @@ check "after-book kkhome" "closing the book goes back to the home screen"
 check "home-page kkhome_book" "a long press on the home screen opens the page too"
 check "home-page-closed kkhome" "and Home goes back"
 check "page-read $E/books/Hills.epub" "Read again opens the book"
-check "row Sudoku, Minesweeper, Reading days" "only the chosen tiles are on the home screen"
-check "row-less Sudoku, Reading days | Add" "a tile can be taken off, and there is room to add one"
-check "pick kkhome_apps Add to the home screen  false" "Add opens the apps that are not there yet"
-check "row-more kkhome Sudoku, Reading days, News" "a folder can be added"
-check "row-full true" "there is no room for a fifth"
-check "still-apps kkhome_apps" "a tile can be taken off on the apps page"
-check "row-apps-page Sudoku, Reading days, Search" "and the home screen shows it"
-check "facts  42 min | Read today  3 | Days in a row" "the statistics can be picked, with their numbers"
-check "row-facts Sudoku, Reading days, Read today, Days in a row" "and are on the home screen"
-check "day-view true" "a tap on the time opens the day"
-check "list-book $E/books/Shelf/River.epub" "a book opens from an author"
-check "after-list-book kkhome library" "closing it goes back to the home screen, with no list left open"
-if [ "$WARMTH" = 0 ]; then DAY=0 NIGHT=0; else DAY=1 NIGHT=6; fi
-check "light-day 12 $DAY false" "the light for the day is set in a book"
-check "light-night 6 $NIGHT true" "at the set time it changes to the night light"
-check "light-by-hand 9 $NIGHT true" "a level set by hand stays after a sleep"
-check "light-off 0 $DAY false" "a light that is off stays off in the morning"
-check "light-on 12 $DAY false" "and has the level of the day when it is turned on"
 if grep -qE '^order [0-9]+% 43% Finished$' "$E/out/log.txt"; then echo "ok   the last read book is first"; else echo "FAIL the last read book is first"; fail=1; fi
-if grep -a -E "stack traceback|ERROR |attempt to " "$E/out/koreader.txt" | grep -v -E "MESA|dri2|^stack traceback:$" | head -5 | grep .; then
-    echo "FAIL no Lua errors"; fail=1
-else
-    echo "ok   no Lua errors"
-fi
-echo "screenshots: $E/out"
-exit "$fail"
+finish

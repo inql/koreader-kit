@@ -37,7 +37,7 @@ function M.icon(l, id, label, w, h, fact)
             or ImageWidget:new{ file = DIR .. "/icons/" .. id .. ".svg", width = l.icon, height = l.icon,
                 alpha = true, is_icon = true },
         VerticalSpan:new{ width = l.gap / 4 },
-        M.text(label, l.label_font, { width = w - l.gap / 2 }),
+        M.text(label, l.label_font, { width = w }),
     })
 end
 

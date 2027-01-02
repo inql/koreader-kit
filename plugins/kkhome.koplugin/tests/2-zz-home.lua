@@ -86,7 +86,8 @@ local function tiles()
     for i, tile in ipairs(find(top(), function(w) return w.hold_callback and w.ges_events end)) do out[i] = tile[1][2][1].text end
     return table.concat(out, " ")
 end
-local function total() return find(top(), function(w) return w.text and w.text:match("^%d+ books?$") end)[1].text end
+local function count() return find(top(), function(w) return type(w.text) == "string" and w.text:match("^%d+ books?$") end)[1] end
+local function total() return count().text end
 local function swipe(direction) gesture("swipe", point(Screen:getWidth() / 2, Screen:getHeight() / 2), direction) end
 local function hold_tile(s)
     for _, tile in ipairs(find(top(), function(w) return w.hold_callback and w.ges_events end)) do
@@ -150,6 +151,13 @@ local function hold_app(s)
             return gesture("hold", point(tile.dimen.x + tile.dimen.w / 2, tile.dimen.y + tile.dimen.h / 2))
         end
     end
+end
+
+local function has(plugin) return require("pluginloader"):getPluginInstance(plugin) ~= nil end
+local function from_top(ges) gesture(ges, point(Screen:getWidth() / 2, 9), "south") end
+-- Messages that a plugin shows over its first page.
+local function close_message()
+    while top().name == nil and top() ~= fm() do UIManager:close(top()) end
 end
 
 local steps = {
@@ -251,7 +259,7 @@ local steps = {
     end },
     { 0.5, function() L("news", name(top()), fm().file_chooser.path); fm().title_bar.left_button.callback() end },
     { 0.5, function() tap_text("Library") end },
-    { images(12), function()
+    { function() return images(12)() and count() end, function()
         L("grid", name(top()), total())
         L("grid-fits", tostring(top()[1][1][1]:getSize().h <= Screen:getHeight()))
         L("by-title", tiles())
@@ -269,7 +277,7 @@ local steps = {
     { 0.4, function() shot("17-sort"); tap_text("Last read") end },
     { 0.4, function() L("by-read", (tiles():match("^%S+ %S+"))); tap_text("All books") end },
     { 0.4, function() tap_text("Finished") end },
-    { 0.4, function() L("finished", tiles(), total()); L("clean", clean()); shot("18-finished"); tap_text("Finished") end },
+    { count, function() L("finished", tiles(), total()); L("clean", clean()); shot("18-finished"); tap_text("Finished") end },
     { 0.4, function() tap_text("All books") end },
     { 0.4, function() hold_tile("Sea") end },
     { 0.4, function()
@@ -285,7 +293,7 @@ local steps = {
     { 0.4, function() hold_tile("Lantern") end },
     { 0.4, function() tap_text("Delete") end },
     { 0.4, function() tap_text("Delete") end },
-    { 0.4, function() L("grid-deleted", total()); tap_text("All books") end },
+    { count, function() L("grid-deleted", total()); tap_text("All books") end },
     { 0.4, function() tap_text("On hold") end },
     { 0.4, function() tap_text("Home") end },
     { 0.4, function() L("grid-home", name(top())); tap_text("Library") end },
@@ -300,7 +308,7 @@ local steps = {
     { 0.4, function() L("description", tostring(name(top()) ~= "kkhome_book")); UIManager:close(top()); tap_text("More") end },
     { 0.4, function() L("page-menu", tostring(name(top()) ~= "kkhome_book")); UIManager:close(top()); tap_text("Reading") end },
     { 0.4, function() L("page-status", texts():match("Reading.*Finished")); tap_text("Library") end },
-    { 0.4, function() L("none-on-hold", tostring(texts():find("No books here", 1, true) ~= nil), total()); tap_text("On hold") end },
+    { count, function() L("none-on-hold", tostring(texts():find("No books here", 1, true) ~= nil), total()); tap_text("On hold") end },
     { 0.4, function() tap_text("All books") end },
     { 0.4, function() tap_text("Folders") end },
     { 0.5, function() L("folders", name(top())); L("library-path", fm().file_chooser.path); shot("8-library"); fm().title_bar.left_button.callback() end },
@@ -366,7 +374,12 @@ local steps = {
     { 0.5, function() L("home-page-closed", name(top())); hold_tile("Finished") end },
     { 0.5, function() shot("21-book-page-finished"); tap_text("Read again") end },
     { reader, function() L("page-read", reader() and reader().document.file or "none"); reader():onHome() end },
-    { closed_book, function() L("row", apps()); hold_app("Minesweeper") end },
+    { closed_book, function() UIManager:quit() end },
+}
+-- The tiles on the home screen, a book from the list of authors, and the light by the clock.
+local tile_steps = {
+    { function() return fm() and name(top()) == "nil" end, function() UIManager:close(top()); history() end },
+    { images(3), function() L("row", apps()); hold_app("Minesweeper") end },
     { 0.5, function() shot("22-take-off"); tap_text("Take off") end },
     { 0.5, function() L("row-less", apps(), "|", texts():match("Add") or ""); shot("23-free-place"); tap_text("Add") end },
     { 0.5, function()
@@ -392,7 +405,7 @@ local steps = {
     { 0.5, function() tap_text("3") end },
     { 0.5, function() L("row-facts", apps()); shot("27-statistics"); tap_text("42 min") end },
     { 0.5, function() L("day-view", tostring(name(top()) ~= "kkhome")); shot("28-day"); close_to("kkhome"); tap_text("Authors") end },
-    { 0.5, function() tap_entry("Unknown author") end },
+    { function() return top().item_table and entries():find("Unknown author 1", 1, true) end, function() tap_entry("Unknown author") end },   -- the books are read first
     { 1, function() tap_entry(top().item_table[1].text) end },
     { reader, function()
         L("list-book", reader() and reader().document.file or "none")
@@ -415,6 +428,96 @@ local steps = {
     end },
     { closed_book, function() L("after-list-book", name(top()), name(UIManager._window_stack[#UIManager._window_stack - 1].widget)); UIManager:quit() end },
 }
+-- Apps that are not ours: the catalog, notes and manga. And the panel in a book.
+local app_steps = {
+    { function() return fm() and name(top()) == "nil" end, function() UIManager:close(top()) end },
+    { images(3), function() tap_text("All") end },
+    { 0.5, function()
+        L("apps-fit", tostring(top()[1][1]:getSize().h <= Screen:getHeight()))
+        shot("29-apps")
+        tap_text("Get books")
+    end },
+    { 0.5, function()
+        L("catalog", tostring(fm().opds.opds_browser ~= nil and top() == fm().opds.opds_browser))
+        fm().opds:showFileDownloadedDialog(BOOKS .. "/More/Birch.epub")   -- as after a download
+    end },
+    { 0.5, function() UIManager:close(top()); fm().opds.opds_browser.close_callback() end },
+    { 0.5, function() L("catalog-closed", name(top())); tap_text("Get books") end },
+    { 0.5, function() fm().opds:showFileDownloadedDialog(BOOKS .. "/More/Birch.epub") end },
+    { 0.5, function() tap_text("Read now") end },
+    { reader, function()
+        L("catalog-book", reader() and reader().document.file or "none")
+        reader():onHome()
+    end },
+    { closed_book, function() L("after-catalog-book", name(top())); tap_text("43%") end },
+    { reader, function()
+        local before = powerd:frontlightIntensity()
+        gesture("swipe", point(5, 9), "south")
+        L("book-edge", tostring(powerd:frontlightIntensity() < before), tostring(top() == reader()))
+        powerd:setIntensity(before)
+        from_top("pan")
+        from_top("swipe")
+    end },
+    { 0.5, function()
+        L("book-swipe", name(top()))
+        shot("30-panel-in-book")
+        gesture("tap", point(Screen:getWidth() / 2, Screen:getHeight() - 9))
+    end },
+    { 0.5, function() from_top("tap") end },
+    { 0.5, function()
+        L("book-tap", tostring(reader().menu.menu_container ~= nil and name(top()) ~= "kkhome_panel"))
+        reader().menu:onCloseReaderMenu()
+        reader().config:onCloseConfigMenu()
+        from_top("swipe")
+    end },
+    { 0.5, function() tap_text("Home") end },
+    { closed_book, function() L("book-home", name(top())) end },
+    { 0.5, function() if has("rakuyomi") then tap_text("All") end end },
+    { 0.5, function() if has("ink-away") then tap_text("Notes") end end },
+    { 2, function()
+        if not has("ink-away") then return end
+        shot("30-notes-first")
+        close_message()
+        L("notes", name(top()))
+        shot("31-notes")
+        -- The clock on the home screen moves on while Ink Away covers it.
+        local home, asked = fm().kkhome.page, 0
+        local setDirty = UIManager.setDirty
+        UIManager.setDirty = function(...) asked = asked + 1; return setDirty(...) end
+        home:tick()
+        UIManager.setDirty = setDirty
+        L("notes-tick", asked)
+        UIManager:close(top())
+    end },
+    { 0.5, function() if has("rakuyomi") then L("notes-closed", name(top())); tap_text("Manga") end end },
+    { opened_app, function()
+        if not has("rakuyomi") then return end
+        close_message()
+        L("manga", name(top()))
+        shot("32-manga")
+        top():onClose()
+    end },
+    { 0.5, function()
+        if not has("rakuyomi") then return end
+        L("manga-closed", name(top()))
+        require("MangaReader"):show{ path = BOOKS:gsub("books$", "chapter.cbz"), chapter = {}, chapters = {},
+            on_return_callback = function() require("LibraryView"):fetchAndShow() end }
+    end },
+    { function() return reader() or not has("rakuyomi") end, function()
+        if not reader() then return end
+        L("manga-reader", reader().document.file)
+        require("MangaReader"):onReturn()   -- "Go back to Rakuyomi" in the reader's menu
+    end },
+    { 2, function()
+        if not has("rakuyomi") then return UIManager:quit() end
+        local stack = UIManager._window_stack
+        L("manga-back", name(top()), name(stack[#stack - 1].widget))
+        shot("33-manga-back")
+        UIManager:quit()
+    end },
+}
+steps = ({ tiles = tile_steps, apps = app_steps })[os.getenv("KK_PART")] or steps
+
 -- Do it after this many seconds in which KOReader had nothing else to do. A step that
 -- starts late was held up by something, and what the last tap started may still run.
 local function when_quiet(seconds, act)
