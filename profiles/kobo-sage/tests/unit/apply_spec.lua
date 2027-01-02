@@ -26,15 +26,11 @@ describe("kobo-sage config", function()
         assert.equal(600, w.reader.auto_suspend_timeout_seconds)
     end)
 
-    it("switches ZenOS off and leaves its settings alone", function()
-        local used = { features = { zen_mode = true }, navbar = { show_tabs = { favorites = true } } }
-        local home = { settings = { goals = { daily_target = 30 } } }
-        local w = apply.wanted({ zenos = used, home = home, reader = { end_document_action = "zen_end_book" } }, specs)
-        assert.same({ autowarmth = true, zenos = true }, w.reader.plugins_disabled)
+    it("leaves nothing of ZenOS in the settings", function()
+        local w = apply.wanted({ reader = { end_document_action = "zen_end_book", plugins_disabled = { zenos = true } } }, specs)
+        assert.same({ autowarmth = true }, w.reader.plugins_disabled)
         assert.equal("pop-up", w.reader.end_document_action)   -- KOReader does not know ZenOS's value
-        assert.same(used, w.zenos)
-        assert.same(home, w.home)
-        assert.same({}, apply.wanted({}, specs).zenos)   -- no ZenOS settings on a new device
+        assert.same({}, w.zenos)   -- no ZenOS settings are written
     end)
 
     it("downloads OPDS books into Books and drops the kobo.koplugin settings", function()

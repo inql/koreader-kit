@@ -1,5 +1,5 @@
 -- e2e check, installed only into the desktop test KOReader: are our home screen and Ink
--- Away loaded, with the settings the deploy wrote, and ZenOS not? Does a book open with the
+-- Away loaded, with the settings the deploy wrote, and ZenOS gone? Does a book open with the
 -- dictionary, and does Home in the panel close it? Logs, takes screenshots, then quits.
 local Screen = require("device").screen
 local UIManager = require("ui/uimanager")
@@ -80,7 +80,8 @@ end)
 
 UIManager:scheduleIn(18, function()
     local ui = require("apps/reader/readerui").instance
-    L("reader-font", tostring(ui.font.font_face))
+    local fonts = require("document/credocument"):engineInit().getFontFaces()
+    L("reader-font", tostring(ui.font.font_face), tostring(require("util").arrayContains(fonts, ui.font.font_face) ~= false))
     L("turned-book", tostring(Screen:getRotationMode()))
     local dict = ui.dictionary
     local show = dict.showDict
