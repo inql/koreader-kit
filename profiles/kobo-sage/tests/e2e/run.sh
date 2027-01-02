@@ -11,7 +11,7 @@ E=$REPO/.cache/e2e-kobo
 rm -rf "$E"; mkdir -p "$E/root/.kobo/Kobo" "$E/root/.kobo-images" "$E/out" "$E/desk"
 ROOT=$E/root
 printf '[ApplicationPreferences]\nSideloadedMode=true\n' > "$ROOT/.kobo/Kobo/Kobo eReader.conf"
-cp "$ROOT/.kobo/Kobo/Kobo eReader.conf" "$ROOT/.kobo/Kobo/Kobo eReader.conf.komga"
+cp "$ROOT/.kobo/Kobo/Kobo eReader.conf" "$ROOT/.kobo/Kobo/Kobo eReader.conf.calibre"
 cp "$ROOT/.kobo/Kobo/Kobo eReader.conf" "$ROOT/.kobo/Kobo/Kobo eReader.conf_bck"
 # NickelMenu already installed, with its own menu config, which the deploy must keep.
 mkdir -p "$ROOT/.adds/nm"; echo doc > "$ROOT/.adds/nm/doc"
@@ -60,7 +60,7 @@ is '[ -f "$KO/data/dict/pol-eng/.kk-sha256" ] && [ -f "$KO/data/dict/eng-pol/.kk
 is '[ -d "$ROOT/Books/English" ] && [ -d "$ROOT/Books/Polish" ] && [ -d "$ROOT/Books/Other" ]' "language folders in Books"
 is 'grep -q "example.org/feed" "$ROOT/News/feed_config.lua" && grep -q "/mnt/onboard/News/" "$KO/settings/news_settings.lua"' "news feeds from local.lua, saved into News"
 is '[ "$(grep -c "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf")" = 1 ]' "ExcludeSyncFolders added once"
-is '[ "$(grep -c "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf.komga")" = 1 ]' "ExcludeSyncFolders in the .komga copy too"
+is '[ "$(grep -c "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf.calibre")" = 1 ]' "ExcludeSyncFolders in the .calibre copy too"
 is '! grep -q "^ExcludeSyncFolders=" "$ROOT/.kobo/Kobo/Kobo eReader.conf_bck"' "conf_bck backup left alone"
 R2=$E/fresh; mkdir -p "$R2/.kobo/Kobo"; cp "$E/root/.kobo/Kobo/Kobo eReader.conf_bck" "$R2/.kobo/Kobo/Kobo eReader.conf"
 KK_ROOT=$R2 KK_BACKUP_DIR=$E/backup2 ./deploy.sh kobo-sage --no-eject >"$E/out/deploy-fresh.txt" 2>&1 || bad "fresh deploy exits 0"
@@ -86,11 +86,11 @@ mkdir -p "$D/data/dict"; cp -r "$KO"/data/dict/*-* "$D/data/dict/"
 cp "$ROOT/.adds/koreader/settings.reader.lua" "$D/"
 cp -r "$ROOT/.adds/koreader/settings" "$D/"
 sed -i "s|/mnt/onboard|$ROOT|g" "$D/settings.reader.lua" "$D/settings/ZenOS/config.lua"
-mkdir -p "$ROOT/Aso, Haro" "$ROOT/My Notebooks" "$ROOT/Exported Annotations" "$ROOT/Exported Notebooks" "$ROOT/fonts"
-sh profiles/kindle-pw3/tests/e2e/make_epub.sh "$ROOT/Aso, Haro/Test Book - Tester.epub" "Test Book"
+mkdir -p "$ROOT/Test Author" "$ROOT/My Notebooks" "$ROOT/Exported Annotations" "$ROOT/Exported Notebooks" "$ROOT/fonts"
+sh profiles/kindle-pw3/tests/e2e/make_epub.sh "$ROOT/Test Author/Test Book - Tester.epub" "Test Book"
 sh profiles/kindle-pw3/tests/e2e/make_epub.sh "$ROOT/Books/Library Book - Tester.epub" "Library Book"
 mkdir -p "$D/patches"; cp "$T/e2e/2-zz-e2e.lua" "$D/patches/"
-(cd "$D" && KO_HOME=$D KK_E2E_OUT=$E/out KK_E2E_BOOK="$ROOT/Aso, Haro/Test Book - Tester.epub" SDL_VIDEODRIVER=offscreen \
+(cd "$D" && KO_HOME=$D KK_E2E_OUT=$E/out KK_E2E_BOOK="$ROOT/Test Author/Test Book - Tester.epub" SDL_VIDEODRIVER=offscreen \
     EMULATE_READER_W=1440 EMULATE_READER_H=1920 EMULATE_READER_DPI=300 \
     timeout 120 ./koreader.sh >"$E/out/koreader.txt" 2>&1) || true
 is 'grep -q "inkaway-loaded true" "$E/out/log.txt"' "KOReader loads Ink Away"
