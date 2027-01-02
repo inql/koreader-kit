@@ -1,0 +1,24 @@
+name: installer
+on: [push, pull_request]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and unit tests
+        run: cargo test --release --locked --manifest-path installer/Cargo.toml
+      - name: Lint
+        if: runner.os == 'Linux'
+        run: |
+          cargo fmt --check --manifest-path installer/Cargo.toml
+          cargo clippy --release --locked --manifest-path installer/Cargo.toml -- -D warnings
+      - name: Same output as deploy.sh --check
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit unzip xz-utils
+          ./installer/tests/compare.sh
