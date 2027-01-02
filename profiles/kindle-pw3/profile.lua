@@ -7,8 +7,9 @@ return {
     },
     setups = {
         { name = "adult", dir = "koreader",
-          use = { "base", "owner", "font", "battery", "adult", "highlights", "dictionary", "news" } },
+          use = { "base", "zenos", "owner", "font", "battery", "adult", "zenos-library",
+                  "highlights", "dictionary", "news" } },
         { name = "kids", dir = "koreader-kids", marker = ".kids-mode",   -- touch <dir>/.kids-mode
-          use = { "base", "owner", "font", "battery", "kids" } },
+          use = { "base", "zenos", "owner", "font", "battery", "kids" } },
     },
 }
