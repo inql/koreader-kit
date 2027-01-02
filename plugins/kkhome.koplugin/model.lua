@@ -105,7 +105,7 @@ end
 
 -- A file name as a title, for a book without metadata.
 function M.title(file)
-    return (file:match("([^/]+)$"):gsub("%.[^.]+$", ""))
+    return ((file:match("([^/]+)/*$") or file):gsub("%.[^.]+$", ""))
 end
 
 function M.count(n) return n == 1 and "1 book" or n .. " books" end
@@ -126,7 +126,7 @@ function M.facts(props, info, status)
     end
     local pages = info.pages or props.pages
     out[#out + 1] = (status == "new" and "Not started" or M.progress(info))
-        .. (pages and " \u{00B7} " .. pages .. " pages" or "")
+        .. (pages and " \u{00B7} " .. pages .. (pages == 1 and " page" or " pages") or "")
     return out
 end
 
@@ -134,14 +134,17 @@ function M.read_label(status)
     return status == "new" and "Read" or status == "complete" and "Read again" or "Continue"
 end
 
+-- Names that differ only in upper and lower case can be equal for `less`.
+local function differ(a, b, less) return less(a, b) or less(b, a) end
+
 local function by_title(a, b, less)
-    if a.title ~= b.title then return less(a.title, b.title) end
+    if differ(a.title, b.title, less) then return less(a.title, b.title) end
     return a.file < b.file
 end
 
 local function by_series(a, b, less)
     local sa, sb = a.series or "", b.series or ""
-    if sa ~= sb then return less(sa, sb) end
+    if differ(sa, sb, less) then return less(sa, sb) end
     local ia, ib = a.series_index or 0, b.series_index or 0
     if ia ~= ib then return ia < ib end
     return by_title(a, b, less)
@@ -161,7 +164,7 @@ M.sorts = {
     { id = "title", label = "Title", before = by_title },
     { id = "author", label = "Author", before = function(a, b, less)
         local na, nb = a.authors or "", b.authors or ""
-        if na == nb then return by_series(a, b, less) end
+        if not differ(na, nb, less) then return by_series(a, b, less) end
         if na == "" or nb == "" then return nb == "" end
         return less(na, nb)
     end },

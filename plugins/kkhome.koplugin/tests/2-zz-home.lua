@@ -306,7 +306,11 @@ local steps = {
         tap_text("Long ago")
     end },
     { 0.4, function() L("description", tostring(name(top()) ~= "kkhome_book")); UIManager:close(top()); tap_text("More") end },
-    { 0.4, function() L("page-menu", tostring(name(top()) ~= "kkhome_book")); UIManager:close(top()); tap_text("Reading") end },
+    { 0.4, function() L("page-menu", tostring(name(top()) ~= "kkhome_book")); tap_text("Ignore cover") end },
+    { 0.4, function() L("ignored", tostring(not images(1)()), name(top())); tap_text("More") end },
+    { 0.4, function() tap_text("Unignore cover"); L("not-ignored", tostring(images(1)()), name(top())); tap_text("More") end },
+    { 0.4, function() tap_text("Refresh cached"); L("refresh", tostring(images(1)()), name(top())) end },
+    { images(1), function() L("refreshed", tostring(fm().filesearcher.booklist_menu)); tap_text("Reading") end },
     { 0.4, function() L("page-status", texts():match("Reading.*Finished")); tap_text("Library") end },
     { count, function() L("none-on-hold", tostring(texts():find("No books here", 1, true) ~= nil), total()); tap_text("On hold") end },
     { 0.4, function() tap_text("All books") end },

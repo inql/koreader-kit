@@ -69,8 +69,12 @@ local function book(file)
     if not ok then return out end
     local info = cache:getBookInfo(file, true)
     if info then
-        out.title = info.title or out.title
+        out.title = not info.ignore_meta and info.title or out.title
         out.cover = info.cover_bb
+        if info.ignore_cover and out.cover then
+            out.cover:free()
+            out.cover = nil
+        end
     end
     return out
 end
@@ -203,7 +207,7 @@ function KKHome:actions()
         local changed = self.library.changed
         self.library:close()
         self.library = nil
-        if changed then self.page:rebuild() end
+        if changed then self:update_page() end
     end
     function a.show_book(file)
         self.book = require("kkhome/book").open(a, file, self.library and "Library" or "Home")
@@ -214,16 +218,26 @@ function KKHome:actions()
         page:close()
         if not page.changed then return end
         if self.library then return self.library:update() end
-        self.page:rebuild()
+        self:update_page()
         self.ui.file_chooser:refreshPath()
     end
     -- KOReader's long-press menu of a book, from its search results.
     function a.book_menu(file, update)
         local FileSearcher, searcher = require("apps/filemanager/filemanagerfilesearcher"), self.ui.filesearcher
         FileSearcher.search_results = FileSearcher.search_results or {}   -- "Delete" looks into it
-        FileSearcher.onMenuHold({ ui = self.ui, item_table = {}, close_callback = a.library,
-            _manager = { ui = self.ui, file_dialog_added_buttons = searcher.file_dialog_added_buttons, updateItemTable = update },
-        }, { path = file, is_file = true, idx = 0 })
+        local results = { ui = self.ui, item_table = {}, close_callback = a.library,
+            updateItems = update, resetBookInfoCache = require("ui/widget/booklist").resetBookInfoCache,
+            _manager = { ui = self.ui, file_dialog_added_buttons = searcher.file_dialog_added_buttons, updateItemTable = update } }
+        FileSearcher.onMenuHold(results, { path = file, is_file = true, idx = 0 })
+        local dialog = results.file_dialog
+        if not dialog then return end
+        -- CoverBrowser's buttons (ignore or refresh a cover) ask the searcher for its results.
+        local before, on_close = searcher.booklist_menu, dialog.onCloseWidget
+        searcher.booklist_menu = results
+        dialog.onCloseWidget = function(...)
+            searcher.booklist_menu = before
+            return on_close(...)
+        end
     end
     function a.open_book(file)
         self:close()
@@ -274,6 +288,7 @@ end
 
 -- Make missing covers in the background, and draw the screen again when one is ready.
 function KKHome:fetch_covers()
+    if self.poll then UIManager:unschedule(self.poll) end
     local ok, cache = pcall(require, "bookinfomanager")
     if not ok then return end
     local missing_covers = require("kkhome/books").missing_covers
@@ -296,6 +311,12 @@ function KKHome:fetch_covers()
         if #missing > 0 and tries < 60 then UIManager:scheduleIn(1, self.poll) end
     end
     if #missing > 0 then UIManager:scheduleIn(1, self.poll) end
+end
+
+-- A book was changed on a page above this one.
+function KKHome:update_page()
+    self.page:rebuild()
+    self:fetch_covers()
 end
 
 function KKHome:onKKHome()

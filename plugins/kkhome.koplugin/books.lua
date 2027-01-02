@@ -55,10 +55,9 @@ end
 -- These covers are on the screen now. `hurry`: the page was turned, so they go
 -- before a job that is running.
 function Books:show_covers(files, hurry)
-    local other = table.concat(files, "\n") ~= table.concat(self.files, "\n")
-    self.files = files
-    local missing
-    missing, self.covers = Books.missing_covers(files, self.specs)
+    local missing, covers = Books.missing_covers(files, self.specs)
+    local other = covers ~= self.covers or table.concat(files, "\n") ~= table.concat(self.files, "\n")
+    self.files, self.covers = files, covers
     if other and #missing > 0 then
         self.hurry, self.runs = hurry, 0
         self:again(1)
@@ -80,7 +79,8 @@ function Books:read()
             missing[#missing + 1] = found
         elseif not info._no_provider then
             self.list[#self.list + 1] = { name = name, file = file, attr = attr, added = attr.modification,
-                title = info.title or model.title(file), authors = info.authors,
+                title = not info.ignore_meta and info.title or model.title(file),
+                authors = not info.ignore_meta and info.authors or nil,
                 series = info.series, series_index = tonumber(info.series_index) }
         end
     end
