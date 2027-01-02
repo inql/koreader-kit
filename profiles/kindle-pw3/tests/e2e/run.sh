@@ -5,6 +5,7 @@ set -eu
 REPO=$(cd "$(dirname "$0")/../../../.." && pwd)
 T=profiles/kindle-pw3/tests
 cd "$REPO"
+export SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000   # a press on a gamepad of this PC must not reach the test
 ./tools/fetch.sh >/dev/null
 E=$REPO/.cache/e2e
 rm -rf "$E"; mkdir -p "$E/root" "$E/out" "$E/tar"
