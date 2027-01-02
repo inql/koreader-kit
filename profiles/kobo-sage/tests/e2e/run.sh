@@ -5,6 +5,7 @@
 set -eu
 REPO=$(cd "$(dirname "$0")/../../../.." && pwd)
 cd "$REPO"
+export SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000   # a press on a gamepad of this PC must not reach the test
 ./tools/fetch.sh >/dev/null
 T=profiles/kobo-sage/tests
 E=$REPO/.cache/e2e-kobo
