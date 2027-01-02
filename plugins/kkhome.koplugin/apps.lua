@@ -3,6 +3,8 @@
 --   module  name of the plugin or module in KOReader's file manager
 --   event   event that opens it, sent to the file manager
 --   method  or: the plugin's method that opens it
+-- Folders come from the setting kkhome.folders: { { id = "news", label = "News", path = "..." } },
+-- with an icon file for the id. They are shown when the folder exists.
 return {
     { id = "sudoku", label = "Sudoku", module = "sudokuplus", event = "OpenSudokuPlus" },
     { id = "minesweeper", label = "Minesweeper", module = "minesweeper", method = "showGame" },

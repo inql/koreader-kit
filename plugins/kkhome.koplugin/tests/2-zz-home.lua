@@ -155,8 +155,14 @@ local steps = {
         fm().file_chooser:changeToPath(BOOKS)   -- "Show folder"
     end },
     { 1, function() L("folder", name(top())); fm().title_bar.left_button.callback() end },
+    { 1, function() tap_text("All") end },
+    { 1, function()
+        L("no-folder", tostring(#find(top(), function(w) return w.text == "No folder" end) == 0))
+        tap_text("News")
+    end },
+    { 1, function() L("news", name(top()), fm().file_chooser.path); fm().title_bar.left_button.callback() end },
     { 1, function() tap_text("Library") end },
-    { 1, function() L("library", name(top())); shot("8-library"); fm().title_bar.left_button.callback() end },
+    { 1, function() L("library", name(top())); L("library-path", fm().file_chooser.path); shot("8-library"); fm().title_bar.left_button.callback() end },
     { 1, function() L("house", name(top())); tap_text("0%") end },
     { 5, function()
         L("book", reader() and reader().document.file or "none")
