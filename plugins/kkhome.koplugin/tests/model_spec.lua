@@ -11,7 +11,7 @@ end
 describe("kkhome apps", function()
     it("shows only apps whose plugin is loaded", function()
         local has = { statistics = true, sudokuplus = true }
-        assert.same({ "sudoku", "stats" }, ids(model.available(catalog, function(m) return has[m] end)))
+        assert.same({ "sudoku", "stats", "today", "streak" }, ids(model.available(catalog, function(m) return has[m] end)))
     end)
 
     it("shows the chosen apps in the row, or the first ones", function()
@@ -48,8 +48,42 @@ describe("kkhome apps", function()
             assert.is_nil(seen[app.id])
             seen[app.id] = true
             assert.is_true((app.event ~= nil) ~= (app.method ~= nil), app.id)
-            assert(io.open(DIR .. "/icons/" .. app.id .. ".svg")):close()
+            if not app.fact then assert(io.open(DIR .. "/icons/" .. app.id .. ".svg")):close() end
         end
+    end)
+end)
+
+describe("kkhome statistics", function()
+    -- 2026-03-29 and 2026-10-25 have 23 and 25 hours in Europe.
+    local function at(month, day, hour) return os.time{ year = 2026, month = month, day = day, hour = hour } end
+    local function streak(now, times)
+        return model.streak(now, function(time)
+            local last
+            for _, t in ipairs(times) do if t < time and (not last or t > last) then last = t end end
+            return last
+        end)
+    end
+
+    it("count the days in a row", function()
+        local now = at(3, 30, 20)
+        assert.equal(0, streak(now, {}))
+        assert.equal(0, streak(now, { at(3, 28, 23) }))
+        assert.equal(1, streak(now, { at(3, 30, 8), at(3, 30, 9) }))
+        assert.equal(2, streak(now, { at(3, 28, 23), at(3, 29, 1) }))
+        assert.equal(3, streak(now, { at(3, 26, 12), at(3, 28, 0), at(3, 29, 23), at(3, 30, 0) }))
+        assert.equal(3, streak(at(10, 26, 0), { at(10, 24, 23), at(10, 25, 0), at(10, 26, 0) }))
+    end)
+
+    it("show minutes, then hours", function()
+        assert.equal("0 min", model.duration(59))
+        assert.equal("59 min", model.duration(3599))
+        assert.equal("2 h 05", model.duration(7500))
+    end)
+
+    it("are in the row only when chosen", function()
+        local all = { { id = "a" }, { id = "today", fact = true } }
+        assert.same({ "a" }, ids(model.row(all, nil, 4)))
+        assert.same({ "today" }, ids(model.row(all, { "today" }, 4)))
     end)
 end)
 

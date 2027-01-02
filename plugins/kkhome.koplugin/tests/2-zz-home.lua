@@ -123,6 +123,18 @@ local function texts()
 end
 local function closed_book() return not reader() and name(top()) == "kkhome" end
 
+-- Read 42 minutes today, and on the two days before, and once last week.
+local function history()
+    local db = require("lua-ljsqlite3/init").open(require("datastorage"):getSettingsDir() .. "/statistics.sqlite3")
+    local d = os.date("*t")
+    db:exec("INSERT INTO book (id, title, authors, pages) VALUES (1, 'Rain', 'Ann Bell', 9)")
+    for _, back in ipairs({ 0, 1, 2, 5 }) do
+        db:exec(("INSERT INTO page_stat_data VALUES (1, 1, %d, 2520, 9)"):format(
+            back == 0 and os.time() or os.time{ year = d.year, month = d.month, day = d.day - back, hour = 12 }))
+    end
+    db:close()
+end
+
 -- What to wait for, as seconds or as a function (10 seconds at most), and what to do then.
 -- The labels of the tiles on the home screen or the apps page.
 local function apps()
@@ -142,7 +154,10 @@ end
 
 local steps = {
     -- The statistics plugin shows a message at its very first start.
-    { function() return fm() and name(top()) == "nil" end, function() if name(top()) == "nil" then UIManager:close(top()) end end },
+    { function() return fm() and name(top()) == "nil" end, function()
+        if name(top()) == "nil" then UIManager:close(top()) end
+        history()
+    end },
     { images(3), function()
         local page = top()
         L("start", name(page))
@@ -366,7 +381,17 @@ local steps = {
     { 0.5, function() L("row-full", tostring(texts():find("No room", 1, true) ~= nil)); UIManager:close(top()); hold_app("News") end },
     { 0.5, function() tap_text("Take off") end },
     { 0.5, function() L("still-apps", name(top())); tap_text("Home") end },
-    { 0.5, function() L("row-apps-page", apps()); tap_text("Authors") end },
+    { 0.5, function()
+        L("row-apps-page", apps())
+        tap_text("Add")
+    end },
+    { 0.5, function() L("facts", texts():match("[^|]+| Read today"), texts():match("[^|]+| Days in a row")); tap_text("42 min") end },
+    { 0.5, function() hold_app("Search") end },
+    { 0.5, function() tap_text("Take off") end },
+    { 0.5, function() tap_text("Add") end },
+    { 0.5, function() tap_text("3") end },
+    { 0.5, function() L("row-facts", apps()); shot("27-statistics"); tap_text("42 min") end },
+    { 0.5, function() L("day-view", tostring(name(top()) ~= "kkhome")); shot("28-day"); close_to("kkhome"); tap_text("Authors") end },
     { 0.5, function() tap_entry("Unknown author") end },
     { 1, function() tap_entry(top().item_table[1].text) end },
     { reader, function()

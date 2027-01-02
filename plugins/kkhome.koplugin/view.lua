@@ -81,7 +81,7 @@ end
 
 function Page:app(app, w, h)
     return Tap:new{ callback = function() self.home.open_app(app) end, hold_callback = function() self.home.ask_tile(app) end,
-        widgets.icon(self.l, app.id, app.label, w, h) }
+        widgets.icon(self.l, app.id, app.label, w, h, app.fact and self.home.fact(app.id)) }
 end
 
 -- A book's cover, or its title in a box, with a label below.
@@ -187,7 +187,7 @@ local Apps = Page:extend{ name = "kkhome_apps" }
 
 function Apps:app(app, w, h)
     if not self.pick then return Page.app(self, app, w, h) end
-    return Tap:new{ widgets.icon(self.l, app.id, app.label, w, h), callback = function()
+    return Tap:new{ widgets.icon(self.l, app.id, app.label, w, h, app.fact and self.home.fact(app.id)), callback = function()
         self.home.close_apps()
         self.home.toggle_tile(app)
     end }

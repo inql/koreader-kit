@@ -33,7 +33,7 @@ function M.row(apps, wanted, n)
     for _, app in ipairs(apps) do by_id[app.id] = by_id[app.id] or app end
     if not wanted then
         wanted = {}
-        for i, app in ipairs(apps) do wanted[i] = app.id end
+        for _, app in ipairs(apps) do if not app.fact then wanted[#wanted + 1] = app.id end end
     end
     for _, id in ipairs(wanted) do
         if #out < n and by_id[id] then
@@ -42,6 +42,30 @@ function M.row(apps, wanted, n)
         end
     end
     return out
+end
+
+function M.duration(seconds)
+    local minutes = math.floor(seconds / 60)
+    if minutes < 60 then return minutes .. " min" end
+    return ("%d h %02d"):format(math.floor(minutes / 60), minutes % 60)
+end
+
+-- The start of the day `time` is in, or of the day `back` days before.
+function M.midnight(time, back)
+    local d = os.date("*t", time)
+    return os.time{ year = d.year, month = d.month, day = d.day - back, hour = 0 }
+end
+
+-- Days in a row with reading, up to today, or up to yesterday while today has none yet.
+-- `last_before` gives the last time something was read before a time.
+function M.streak(now, last_before)
+    local days, last, first = 0, last_before(now + 1), M.midnight(now, 1)
+    while last and last >= first do
+        days = days + 1
+        first = M.midnight(last, 1)
+        last = last_before(M.midnight(last, 0))
+    end
+    return days
 end
 
 -- The apps that are not in `row`.

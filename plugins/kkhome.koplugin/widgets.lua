@@ -30,10 +30,12 @@ function M.centered(w, h, widget)
 end
 
 -- An icon from icons/ with a label under it, in a box of w x h.
-function M.icon(l, id, label, w, h)
+-- With `fact`, this short text is in the place of the icon.
+function M.icon(l, id, label, w, h, fact)
     return M.centered(w, h, VerticalGroup:new{
-        ImageWidget:new{ file = DIR .. "/icons/" .. id .. ".svg", width = l.icon, height = l.icon,
-            alpha = true, is_icon = true },
+        fact and M.centered(w, l.icon, M.text(fact, l.title_font, { bold = true, width = w - l.gap / 2 }))
+            or ImageWidget:new{ file = DIR .. "/icons/" .. id .. ".svg", width = l.icon, height = l.icon,
+                alpha = true, is_icon = true },
         VerticalSpan:new{ width = l.gap / 4 },
         M.text(label, l.label_font, { width = w - l.gap / 2 }),
     })
