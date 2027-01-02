@@ -13,6 +13,7 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 | Path | What |
 |---|---|
 | `deploy.sh <profile>` | Back up, install, apply, check, eject |
+| `installer/` | The installer as one program in Rust, `--check` only so far (see below) |
 | `tools/apply.lua` | Merge a profile's setups into a device root; `--check` lists changes only |
 | `tools/emulator.sh` | Run the kindle-pw3 deploy on emulated Kindle firmware (see below) |
 | `tools/fetch.sh` | Download pinned files from a `vendor.lock` into `.cache/` |
@@ -52,6 +53,20 @@ busted                            # unit tests, all profiles
 ```
 
 Backups go to `~/kindle-backups/` for `kindle-pw3` (set `KK_BACKUP_DIR` to change).
+
+### The installer in Rust (`installer/`)
+
+One program for Linux, macOS and Windows that will replace `deploy.sh` step by step. So far
+it only has `--check`, which never writes to the reader:
+
+```sh
+cargo run --release --manifest-path installer/Cargo.toml -- kobo-sage --check
+./installer/tests/compare.sh   # the same output as deploy.sh --check, for every profile
+```
+
+It reads the plain `KK_*` values of `profile.sh` and `platform.sh`, and runs `tools/apply.lua`
+and `tools/plugins.lua` unchanged in a built-in LuaJIT. On Windows set `KK_ROOT` to the
+reader's drive. `--pick`, `--with` and `--without` are only in `deploy.sh`.
 
 ### Trying a change on the PC first
 

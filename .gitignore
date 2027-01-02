@@ -1,3 +1,4 @@
 .cache/
 *.kk-new
 local.lua
+installer/target/
