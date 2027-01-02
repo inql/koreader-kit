@@ -5,7 +5,11 @@ local dev = ...
 return {
     reader = {
         download_dir = dev.books,   -- OPDS downloads go straight into the library
-        input_ignore_gsensor = true,   -- no auto rotation; Settings > Screen > Rotation turns it by hand
+        -- The screen turns by itself between the two upright positions, so the page buttons can
+        -- be on the left or on the right. Settings > Screen > Rotation turns it sideways by hand.
+        input_ignore_gsensor = false,
+        input_lock_gsensor = true,
+        lock_rotation = true,   -- or opening and closing a book turns it back
         kobo_plugin = S.DEL,   -- kobo.koplugin is gone (profile.sh)
         -- Asleep: the cover of the book, over the whole screen. Much narrower covers keep their shape.
         screensaver_type = "cover",

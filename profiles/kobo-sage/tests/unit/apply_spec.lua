@@ -51,9 +51,11 @@ describe("kobo-sage config", function()
         assert.is_nil(apply.wanted({}, specs).reader.kkhome.row)
     end)
 
-    it("changes the light by the clock and does not rotate by itself", function()
+    it("changes the light by the clock and turns only between the upright positions", function()
         local w = apply.wanted({}, specs)
-        assert.is_true(w.reader.input_ignore_gsensor)
+        assert.is_false(w.reader.input_ignore_gsensor)
+        assert.is_true(w.reader.input_lock_gsensor)
+        assert.is_true(w.reader.lock_rotation)
         local light = w.reader.kkhome.light
         assert.is_true(light.night.night_mode)
         assert.is_false(light.day.night_mode)

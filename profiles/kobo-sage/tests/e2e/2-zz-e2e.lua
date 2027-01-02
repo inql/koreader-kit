@@ -23,6 +23,15 @@ UIManager:scheduleIn(6, function()
     Screen:shot(OUT .. "/home.png")
 end)
 
+-- What the sensor sends when the Kobo is turned: 2 is upside down, 1 is sideways.
+local function turn(position)
+    local Input = require("device").input
+    local event = Input:handleGyroEv({ value = position })
+    if event then UIManager:sendEvent(event) end
+    return tostring(Screen:getRotationMode())
+end
+UIManager:scheduleIn(7, function() L("turned", turn(2), turn(1)) end)
+
 -- Opens a folder from the home screen, as a tap on its tile does.
 local function shot_folder(name, open)
     local fm = require("apps/filemanager/filemanager").instance
@@ -72,6 +81,7 @@ end)
 UIManager:scheduleIn(18, function()
     local ui = require("apps/reader/readerui").instance
     L("reader-font", tostring(ui.font.font_face))
+    L("turned-book", tostring(Screen:getRotationMode()))
     local dict = ui.dictionary
     local show = dict.showDict
     function dict:showDict(word, results, ...)
@@ -102,6 +112,7 @@ end)
 UIManager:scheduleIn(26, function()
     L("home-closes-book", tostring(require("apps/reader/readerui").instance == nil
         and require("apps/filemanager/filemanager").instance ~= nil and top() == "kkhome"))
+    L("turned-home", tostring(Screen:getRotationMode()))
     L("appstore-loaded", tostring(require("pluginloader"):getPluginInstance("appstore") ~= nil))
     UIManager:quit()
 end)

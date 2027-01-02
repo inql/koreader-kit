@@ -297,7 +297,8 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
   that "Change folder" in the download window last picked; a deploy sets it back to `Books/`.
 - Light by the clock, 07:00 and 21:00 (the Sage has no light sensor): brightness 12 and 6
   of 100, warmth 0 and 6 of 10, in `config/adult.lua`. A deploy puts these values back.
-- No auto rotation (`input_ignore_gsensor`).
+- The screen turns by itself between the two upright positions, so the page buttons can be on
+  the left or on the right. Settings > Screen > Rotation turns it sideways by hand.
 - Also the shared `font`, `battery`, `highlights` and `news` setups; news is saved in `News/`.
 - Ink Away: palm rejection on, a finger scrolls and turns pages (`setups/pen.lua`).
 - Archives install again only when their pinned hash changes (`.adds/kk/*.sha256`).
