@@ -23,6 +23,9 @@ M.FILES = {
     news = { path = "settings/news_settings.lua", header = "-- we can read Lua syntax here!" },
 }
 
+-- The order of the output, the same on every run.
+local KINDS = { "reader", "gestures", "zenos", "home", "news" }
+
 -- Specs to apply to one file kind, in order.
 local function specs_for(kind, specs)
     local out = {}
@@ -125,7 +128,8 @@ function M.run(profile, root, check)
             current[kind], headers[kind] = S.load(dir .. "/" .. f.path)
         end
         local wanted = M.wanted(current, M.specs(profile, setup.name, catalog, picked))
-        for kind, f in pairs(M.FILES) do
+        for _, kind in ipairs(KINDS) do
+            local f = M.FILES[kind]
             local paths = S.diff(current[kind] or {}, wanted[kind])
             if #paths > 0 then
                 changed = changed + 1

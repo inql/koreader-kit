@@ -51,7 +51,7 @@ pick_plugins() {
 }
 
 # The files of one of our own plugins that go to the device: no tests.
-own_files() { (cd "$REPO/plugins/$1.koplugin" && find . -type f ! -path './tests/*' ! -name vendor.lock | sort); }
+own_files() { (cd "$REPO/plugins/$1.koplugin" && find . -type f ! -path './tests/*' ! -name vendor.lock | LC_ALL=C sort); }
 
 # The stamp of a plugin: the hash of its zip, or of our own files.
 plugin_hash() {
