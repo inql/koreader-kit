@@ -110,6 +110,10 @@ if [ "$PART" = apps ]; then
     check "book-edge true true" "a swipe down along the edge still sets the light in a book"
     check "book-swipe kkhome_panel" "a swipe down from the top opens the panel in a book"
     check "book-tap true" "a tap there still opens KOReader's menu"
+    check "book-contents true" "Contents in the panel opens the table of contents"
+    check "book-bookmarks true" "Bookmarks opens the bookmarks"
+    check "book-search true" "Search opens the search in the book"
+    check "book-menu true" "Menu opens KOReader's menu"
     check "book-home kkhome" "Home in the panel closes the book"
     if [ "$NAME" = kobo-sage ]; then
         check "notes inkaway_view" "Notes opens Ink Away"

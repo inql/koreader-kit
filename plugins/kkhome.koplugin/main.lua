@@ -43,7 +43,7 @@ function KKHome:onShow()
 end
 
 -- In a book, a swipe down from the top opens the panel instead of KOReader's menu. The
--- menu still opens with a tap there, and with Settings in the panel.
+-- menu still opens with a tap there, and with Menu in the panel.
 function KKHome:onReaderReady()
     if not Device:isTouchDevice() then return end
     -- Between the edges, where a swipe can set the light, and as high as KOReader's zone.
@@ -94,9 +94,16 @@ local function lights()
     return out
 end
 
--- The buttons of the panel. `on` draws a button black.
+-- The rows of buttons of the panel. `on` draws a button black.
 function KKHome:buttons()
     local out = {}
+    -- Opens something of KOReader in place of the panel.
+    local function opens(id, label, event)
+        return { id = id, label = label, tap = function()
+            self:close_panel()
+            self.ui:handleEvent(Event:new(event))
+        end }
+    end
     if self.ui.document then
         out[1] = { id = "home", label = "Home", tap = function()
             self:close_panel()
@@ -115,17 +122,17 @@ function KKHome:buttons()
         self.ui:handleEvent(Event:new("ToggleNightMode"))
         self.panel:rebuild()
     end }
-    if Device:canSuspend() then
-        out[#out + 1] = { id = "sleep", label = "Sleep", tap = function()
-            self:close_panel()
-            self.ui:handleEvent(Event:new("RequestSuspend"))
-        end }
+    if Device:canSuspend() then out[#out + 1] = opens("sleep", "Sleep", "RequestSuspend") end
+    if self.ui.document then
+        return { out, {
+            opens("contents", "Contents", "ShowToc"),
+            opens("bookmarks", "Bookmarks", "ShowBookmark"),
+            opens("search", "Search", "ShowFulltextSearchInput"),
+            opens("menu", "Menu", "ShowMenu"),
+        } }
     end
-    out[#out + 1] = { id = "settings", label = "Settings", tap = function()
-        self:close_panel()
-        self.ui.menu:onShowMenu()
-    end }
-    return out
+    out[#out + 1] = opens("settings", "Settings", "ShowMenu")
+    return { out }
 end
 
 local function settings() return G_reader_settings:readSetting("kkhome", {}) end

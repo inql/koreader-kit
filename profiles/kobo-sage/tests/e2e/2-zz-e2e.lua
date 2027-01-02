@@ -94,7 +94,7 @@ UIManager:scheduleIn(23, function()
     ui.kkhome:onKKPanel()
     UIManager:forceRePaint()
     Screen:shot(OUT .. "/book-panel.png")
-    for _, button in ipairs(ui.kkhome:buttons()) do
+    for _, button in ipairs(ui.kkhome:buttons()[1]) do
         if button.id == "home" then button.tap() break end
     end
 end)

@@ -470,6 +470,30 @@ local app_steps = {
         reader().config:onCloseConfigMenu()
         from_top("swipe")
     end },
+    { 0.5, function() tap_text("Contents") end },
+    { 0.5, function()
+        L("book-contents", tostring(reader().toc.toc_menu ~= nil and name(top()) ~= "kkhome_panel"))
+        UIManager:close(top())
+        from_top("swipe")
+    end },
+    { 0.5, function() tap_text("Bookmarks") end },
+    { 0.5, function()
+        L("book-bookmarks", tostring(reader().bookmark.bookmark_menu ~= nil and name(top()) ~= "kkhome_panel"))
+        UIManager:close(top())
+        from_top("swipe")
+    end },
+    { 0.5, function() tap_text("Search") end },
+    { 0.5, function()
+        L("book-search", tostring(top() == reader().search.input_dialog))
+        UIManager:close(top())
+        from_top("swipe")
+    end },
+    { 0.5, function() tap_text("Menu") end },
+    { 0.5, function()
+        L("book-menu", tostring(reader().menu.menu_container ~= nil and name(top()) ~= "kkhome_panel"))
+        reader().menu:onCloseReaderMenu()
+        from_top("swipe")
+    end },
     { 0.5, function() tap_text("Home") end },
     { closed_book, function() L("book-home", name(top())) end },
     { 0.5, function() if has("rakuyomi") then tap_text("All") end end },
