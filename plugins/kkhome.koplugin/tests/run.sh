@@ -1,15 +1,18 @@
 #!/bin/sh
 # The home screen in the real desktop KOReader, without ZenOS, at a device's
 # screen size. Needs: luajit, unzip, xz, zip. Files: .cache/home-<device>-<part>.
-# usage: run.sh [kobo-sage|kindle-pw3|pocketbook-628] [pages|tiles|apps|--open]
+# usage: run.sh [kobo-sage|kindle-pw3|pocketbook-628] [pages|tiles|apps|fuzz-<seed>|--open]
 #   default  headless, all parts at the same time: clicks, checks, screenshots in out/
 #   pages    the home screen, the panel, the library and the page of a book
 #   tiles    the tiles on the home screen, statistics, and the light by the clock
 #   apps     the catalog, notes and manga, and the panel in a book
+#   fuzz-7   45 seconds of random touches with seed 7, on books with odd data too. Needs
+#            bwrap: only the test folder can be written, for a touch can hit "Delete".
 #   --open   opens a half-size window to click in; exit KOReader to stop
 set -eu
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$REPO"
+export SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000   # a press on a gamepad of this PC must not reach the test
 P=plugins/kkhome.koplugin
 NAME=${1:-kobo-sage}
 case $NAME in
@@ -85,6 +88,24 @@ if [ "$PART" = --open ]; then
     EMULATE_READER_W=$((W / 2)) EMULATE_READER_H=$((H / 2)) EMULATE_READER_DPI=$((DPI / 2)) ./reader.lua >"$E/out/koreader.txt" 2>&1
     exit
 fi
+case $PART in fuzz-*)
+    book "Odd/Long.epub" "$(luajit -e 'print(("An endless title "):rep(11))')" 1 "$(luajit -e 'print(("Somebody|"):rep(30) .. "Last")')" "$LONG" 1
+    book "Odd/Arabic.epub" "كتاب الليل" 2 "كاتب"
+    book "Odd/100% [a] 'b'.epub" "100% %s %d" 3 "%1 %2"
+    head -c 3000 /dev/urandom > "$E/books/Odd/Broken.epub"; : > "$E/books/Odd/Empty.epub"
+    cp "$E/chapter.cbz" "$E/books/Odd/Comic.cbz"; echo "one line" > "$E/books/Odd/Text.txt"
+    sed -i "s|^return {|return { { time = 1700000400, file = \"$E/books/Odd/Long.epub\" }, { time = 1700000390, file = \"$E/books/Odd/Broken.epub\" },|" history.lua
+    cp "$REPO/$P/tests/2-zz-fuzz.lua" patches/
+    KK_E2E_OUT=$E/out KK_SEED=${PART#fuzz-} SDL_VIDEODRIVER=offscreen EMULATE_READER_W=$W EMULATE_READER_H=$H EMULATE_READER_DPI=$DPI \
+        bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --bind "$E" "$E" --unshare-all --die-with-parent --new-session \
+        timeout 90 ./reader.lua >"$E/out/koreader.txt" 2>&1 || echo "KOReader stopped with $?" >>"$E/out/log.txt"
+    cat "$E/out/log.txt"
+    grep -a -A12 -E "attempt to |bad argument|stack traceback" "$E/out/koreader.txt" | head -40 || true
+    if ! grep -qx finished "$E/out/log.txt" || grep -q "^BAD" "$E/out/log.txt" || grep -a -q "stack traceback" "$E/out/koreader.txt"; then
+        echo "FAIL $PART"; exit 1
+    fi
+    echo "ok   $PART"; exit ;;
+esac
 cp "$REPO/$P/tests/2-zz-home.lua" patches/
 KK_E2E_OUT=$E/out KK_PART=$PART SDL_VIDEODRIVER=offscreen EMULATE_READER_W=$W EMULATE_READER_H=$H EMULATE_READER_DPI=$DPI \
     timeout 120 ./reader.lua >"$E/out/koreader.txt" 2>&1 || true
@@ -207,6 +228,10 @@ check "page-text true" "with its description, without HTML"
 check "page-fits true" "the page fits the screen"
 check "description true" "a tap on the description opens all of it"
 check "page-menu true" "More opens KOReader's menu for the book"
+check "ignored true kkhome_book" "Ignore cover in that menu hides the cover"
+check "not-ignored true kkhome_book" "and Unignore cover shows it again"
+check "refresh false kkhome_book" "Refresh cached book information forgets the cover"
+check "refreshed nil" "which is then read again"
 check "page-status Reading  ✓ | On hold | Finished" "the status can be set on the page"
 check "none-on-hold true 0 books" "and the library knows it"
 check "folders library" "Folders shows the file manager"

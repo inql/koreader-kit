@@ -35,10 +35,10 @@ local function paragraph(str, font, px, w, h)
         height_adjust = true, height_overflow_show_ellipsis = true }
 end
 
-function Book:facts(props, w)
+function Book:facts(title, props, w)
     local l = self.l
     local group = VerticalGroup:new{ align = "left",
-        paragraph(props.display_title, "tfont", l.title_font, w, math.floor(l.cover_h / 2)) }
+        paragraph(title, "tfont", l.title_font, w, math.floor(l.cover_h / 2)) }
     for _, fact in ipairs(model.facts(props, BookList.getBookInfo(self.file), BookList.getBookStatus(self.file))) do
         table.insert(group, VerticalSpan:new{ width = math.floor(l.gap / 2) })
         table.insert(group, text(fact, l.text_font, { width = w }))
@@ -64,16 +64,16 @@ end
 function Book:content()
     local l, home, file = self.l, self.home, self.file
     local function read() home.open_book(file) end
-    local props = home.ui.bookinfo:getDocProps(file, nil, true)
+    local props, book = home.ui.bookinfo:getDocProps(file, nil, true), home.book(file)
     local page = VerticalGroup:new{ align = "left",
         VerticalSpan:new{ width = l.status },
         self:head("Book", { { label = "More", callback = function() home.book_menu(file, function() self:update() end) end },
             { label = self.back, callback = home.close_book } }),
         VerticalSpan:new{ width = l.gap },
         HorizontalGroup:new{ align = "top",
-            self:cover(home.book(file), { w = l.cover_w, h = l.cover_h, font = l.head_font, label = "", callback = read }),
+            self:cover(book, { w = l.cover_w, h = l.cover_h, font = l.head_font, label = "", callback = read }),
             HorizontalSpan:new{ width = l.margin },
-            self:facts(props, l.width - l.cover_w - l.margin) },
+            self:facts(book.title, props, l.width - l.cover_w - l.margin) },
         Tap:new{ callback = read,
             widgets.button(l, model.read_label(BookList.getBookStatus(file)), l.head_font, l.width, l.button, true) },
         VerticalSpan:new{ width = l.gap },
@@ -95,7 +95,9 @@ end
 -- Something was changed here or in the menu. The page below is told when this one closes.
 function Book:update()
     self.changed = true
-    if lfs.attributes(self.file) then self:rebuild() else self.home.close_book() end
+    if not lfs.attributes(self.file) then return self.home.close_book() end
+    self:rebuild()
+    if self.books then self.books:show_covers({ self.file }, true) end   -- the menu can delete the cover
 end
 
 function Book:onBack() self.home.close_book(); return true end

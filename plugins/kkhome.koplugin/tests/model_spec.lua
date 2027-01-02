@@ -278,3 +278,122 @@ describe("kkhome light by the clock", function()
         check(at(1, 6, 59), "night", at(0, 21, 30), at(1, 7, 0))
     end)
 end)
+
+-- The same random values in each run.
+describe("kkhome with random values", function()
+    local random = math.random
+    before_each(function() math.randomseed(42) end)
+    local function some(list) return list[random(#list)] end
+    -- As in KOReader: upper and lower case are equal.
+    local function less(a, b) return a:lower() < b:lower() end
+
+    it("keeps the pages inside the screen", function()
+        for _ = 1, 2000 do
+            local w = random(480, 2000)
+            local h = math.floor(w * (1.25 + random() * 0.75))
+            local l = model.layout(w, h)
+            local size = w .. "x" .. h
+            assert.is_true(l.used + 3 * l.space <= h, size)
+            assert.is_true(l.width + 2 * l.margin <= w, size)
+            assert.is_true(3 * l.cover_w + 2 * l.gap <= l.width, size)
+            assert.is_true(l.tiles * l.tile_w + (l.tiles - 1) * l.gap <= l.width, size)
+            local rows = l.per_page / l.tiles
+            assert.is_true(l.status + 3 * l.head + l.tile_gap + rows * (l.tile_h + l.label + l.tile_gap) <= h, size)
+            local n = random(0, 40)
+            local cols, cell = model.apps_grid(l, h / 2, n)
+            assert.is_true(cols * cell <= w and math.ceil(n / cols) * cell <= h / 2, size .. " with " .. n .. " apps")
+        end
+    end)
+
+    it("fits any cover in its box", function()
+        for _ = 1, 2000 do
+            local max_w, max_h = random(50, 800), random(50, 1200)
+            local w, h = model.cover_size(random(1, 9000), random(1, 9000), max_w, max_h)
+            assert.is_true(w >= 1 and h >= 1 and w <= max_w and h <= max_h)
+            assert.is_true(w == max_w or h == max_h)
+        end
+    end)
+
+    it("keeps a bar between its ends", function()
+        for _ = 1, 2000 do
+            local min = random(0, 5)
+            local max = min + random(1, 100)
+            local value = model.bar_value(random(-500, 2500), random(1, 2000), min, max)
+            assert.is_true(value >= min and value <= max and value % 1 == 0)
+        end
+    end)
+
+    it("sorts and groups books with anything missing or equal", function()
+        for _ = 1, 300 do
+            local books = {}
+            for i = 1, random(0, 60) do
+                books[i] = { file = "/" .. i, title = some{ "", "Sea", "sea", "SEA", "Moon", "moon", "كتاب" },
+                    authors = some{ false, "", "\n", "Ann", "ann", "Ann\nBob" } or nil, series = some{ false, "", "Sky", "sky" } or nil,
+                    series_index = some{ false, 0, 1, 2.5 } or nil, added = some{ false, 5, 9 } or nil, read = some{ false, 5, 9 } or nil }
+            end
+            for _, sort in ipairs(model.sorts) do
+                local function before(a, b) return sort.before(a, b, less) end
+                model.sort(books, sort.id, less)
+                for i = 1, #books do
+                    for j = i + 1, #books do
+                        assert.is_true(before(books[i], books[j]) and not before(books[j], books[i]), sort.id)
+                    end
+                end
+            end
+            local n = 0
+            for _, group in ipairs(model.groups(books, "authors", less)) do n = n + #group.books end
+            assert.is_true(n >= #books)
+        end
+    end)
+
+    it("finds a page that exists", function()
+        for _ = 1, 2000 do
+            local items, per_page = random(0, 500), random(1, 20)
+            local number, pages, first = model.page(random(-5, 600), items, per_page)
+            assert.is_true(number >= 1 and number <= pages and first >= 1 and first <= math.max(1, items))
+        end
+    end)
+
+    it("names any file", function()
+        for _ = 1, 2000 do
+            local file = {}
+            for i = 1, random(1, 12) do file[i] = some{ "/", ".", "a", " ", "%", "é", "-" } end
+            assert.is_string(model.title(table.concat(file)))
+        end
+    end)
+
+    it("knows the part of the light plan at any time of the year", function()
+        for _ = 1, 3000 do
+            local plan = { day = { at = ("%02d:%02d"):format(random(0, 23), random(0, 59)) },
+                night = { at = ("%02d:%02d"):format(random(0, 23), random(0, 59)) } }
+            local now = 1767225600 + random(0, 2 * 365 * 86400)
+            local part, since, next_at = model.light_part(plan, now)
+            assert.is_true(part == plan.day or part == plan.night)
+            assert.is_true(since <= now and now < next_at and next_at - since <= 25 * 3600)
+        end
+    end)
+
+    it("counts the days in a row as a calendar does", function()
+        for _ = 1, 500 do
+            local now = 1767225600 + random(0, 365 * 86400)
+            local times, read = {}, {}
+            for back = 0, 30 do
+                local d = os.date("*t", now)
+                if random(8) > 1 then
+                    local time = os.time{ year = d.year, month = d.month, day = d.day - back, hour = random(0, 23), min = random(0, 59) }
+                    if time <= now then read[back] = true; times[#times + 1] = time end
+                end
+            end
+            local days = 0
+            for back = read[0] and 0 or 1, 30 do
+                if not read[back] then break end
+                days = days + 1
+            end
+            assert.equal(days, model.streak(now, function(before)
+                local last
+                for _, time in ipairs(times) do if time < before and (not last or time > last) then last = time end end
+                return last
+            end))
+        end
+    end)
+end)
