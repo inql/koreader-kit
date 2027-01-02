@@ -96,6 +96,8 @@ the library, and does not need ZenOS. No profile installs it yet.
   the CoverBrowser plugin, which reads the books' metadata. New books are read in the
   background. The books show in KOReader's search results view, in the display mode set there.
 - Folders such as News can be tiles too: setting `kkhome.folders` (see `apps.lua`).
+- Brightness, warmth and night mode can change by the clock: setting `kkhome.light` (see
+  `light.lua`). A level you set by hand stays until the next change.
 - `apps.lua` lists the apps. An app shows up only when its plugin is installed.
 - The setting `kkhome = { row = { "sudoku", "notes" } }` picks the apps in the row.
 - Sizes and text rules are in `model.lua`, with unit tests in `tests/model_spec.lua`.

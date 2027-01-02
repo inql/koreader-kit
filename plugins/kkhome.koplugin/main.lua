@@ -4,7 +4,7 @@
 -- night mode and light comes down from the top, in a book through a gesture.
 local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- Own module names, so another plugin's "model" or "view" is never picked up.
-for _, name in ipairs({ "model", "apps", "widgets", "view", "panel", "lists" }) do
+for _, name in ipairs({ "model", "apps", "widgets", "view", "panel", "lists", "light" }) do
     package.preload["kkhome/" .. name] = package.preload["kkhome/" .. name] or assert(loadfile(DIR .. "/" .. name .. ".lua"))
 end
 
@@ -16,6 +16,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local datetime = require("datetime")
 local filemanagerutil = require("apps/filemanager/filemanagerutil")
 local lfs = require("libs/libkoreader-lfs")
+local light = require("kkhome/light")
 local model = require("kkhome/model")
 
 local KKHome = WidgetContainer:extend{ name = "kkhome", is_doc_only = false }
@@ -26,6 +27,7 @@ local session = { show = true }
 function KKHome:init()
     Dispatcher:registerAction("kkhome_show", { category = "none", event = "KKHome", title = "Home screen", filemanager = true })
     Dispatcher:registerAction("kkhome_panel", { category = "none", event = "KKPanel", title = "Quick panel", general = true })
+    UIManager:nextTick(light.check)
     if self.ui.document then   -- in a book: Home comes back when it is closed
         session.show = true
         return
@@ -245,9 +247,18 @@ end
 -- "Show folder" in a long-press menu: the library must be visible.
 function KKHome:onPathChanged() if self.page then self:close() end end
 
--- No clock updates while asleep.
-function KKHome:onSuspend() if self.tick then UIManager:unschedule(self.tick) end end
-function KKHome:onResume() if self.tick then self:onSuspend(); self.tick() end end
+-- No clock and light updates while asleep.
+function KKHome:onSuspend()
+    light.stop()
+    if self.tick then UIManager:unschedule(self.tick) end
+end
+function KKHome:onResume()
+    light.check()
+    if self.tick then
+        UIManager:unschedule(self.tick)
+        self.tick()
+    end
+end
 function KKHome:onCloseWidget() self:close() end
 
 return KKHome

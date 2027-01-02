@@ -108,6 +108,12 @@ check "book $E/books/Moon.epub" "a tap on a cover opens the book"
 check "after-book kkhome" "closing the book goes back to the home screen"
 check "list-book $E/books/Shelf/River.epub" "a book opens from an author"
 check "after-list-book kkhome library" "closing it goes back to the home screen, with no list left open"
+if [ "$WARMTH" = 0 ]; then DAY=0 NIGHT=0; else DAY=1 NIGHT=6; fi
+check "light-day 12 $DAY false" "the light for the day is set in a book"
+check "light-night 6 $NIGHT true" "at the set time it changes to the night light"
+check "light-by-hand 9 $NIGHT true" "a level set by hand stays after a sleep"
+check "light-off 0 $DAY false" "a light that is off stays off in the morning"
+check "light-on 12 $DAY false" "and has the level of the day when it is turned on"
 if grep -qE '^order [0-9]+% 43% Finished$' "$E/out/log.txt"; then echo "ok   the last read book is first"; else echo "FAIL the last read book is first"; fail=1; fi
 if grep -a -E "stack traceback|ERROR |attempt to " "$E/out/koreader.txt" | grep -v -E "MESA|dri2|^stack traceback:$" | head -5 | grep .; then
     echo "FAIL no Lua errors"; fail=1
