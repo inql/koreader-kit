@@ -34,6 +34,7 @@ function Page:init()
             TopTap = { GestureRange:new{ ges = "tap", range = top } },
             TopSwipe = { GestureRange:new{ ges = "swipe", range = top } },
         }
+        self.home.add_gestures(self)
     end
     if Device:hasKeys() then self.key_events = { Back = { { Device.input.group.Back } } } end
     self:build()
