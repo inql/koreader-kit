@@ -23,8 +23,12 @@ echo book > "$ROOT/Workbook.pdf"
 echo cover > "$ROOT/.kobo-images/cover.parsed"
 # What an older deploy left: kobo.koplugin, its patches and settings, and notes on one of its books.
 KO=$ROOT/.adds/koreader; NOTES=$KO/docsettings/mnt/onboard/.kobo/kepub/book1.sdr
-# ZenOS, from before our own home screen: its plugin and settings stay, but it must not run.
-mkdir -p "$KO/settings/ZenOS" "$KO/plugins/zenos.koplugin"
+# ZenOS, from before our own home screen: its plugin, settings and the icons it copied into
+# KOReader's icons/ (one under another name) go away. The owner's icon stays.
+mkdir -p "$KO/settings/ZenOS" "$KO/plugins/zenos.koplugin/icons" "$KO/icons"
+echo '<svg id="ai"/>' > "$KO/plugins/zenos.koplugin/icons/lookup_ai.svg"
+cp "$KO/plugins/zenos.koplugin/icons/lookup_ai.svg" "$KO/icons/lookup.ai.svg"
+echo '<svg id="owner"/>' > "$KO/icons/owner.svg"
 echo 'return { name = "zenos", fullname = "ZenOS", description = "" }' > "$KO/plugins/zenos.koplugin/_meta.lua"
 echo 'io.open(os.getenv("KK_E2E_OUT") .. "/zenos-ran", "w"):close() return require("ui/widget/container/widgetcontainer"):extend{ name = "zenos" }' > "$KO/plugins/zenos.koplugin/main.lua"
 printf 'return { ["settings"] = { ["goals"] = { ["daily_target"] = 77 } }, ["presets"] = {}, ["version"] = 1 }\n' > "$KO/settings/ZenOS/home.lua"
@@ -60,8 +64,11 @@ is '[ -f "$KO/plugins/rakuyomi.koplugin/main.lua" ] && [ -f "$KO/plugins/updates
 is '[ "$(tr -d " \n" < "$KO/rakuyomi/settings.json")" = "{\"chapter_sorting_mode\":\"chapter_ascending\",\"chapter_title_format\":\"series_chapter_number\",\"preload_chapters\":2}" ]' "manga chapters are named with their series, other Rakuyomi settings kept"
 is '[ ! -e "$KO/plugins/kobo.koplugin" ] && [ ! -e "$ROOT/.adds/kk/kobo-patches.sha256" ] && [ "$(ls "$KO/patches" | tr "\n" " ")" = "2-owner-patch.lua " ]' "kobo.koplugin and patches of older deploys removed, other patches kept"
 is '! grep -q kobo_plugin "$KO/settings.reader.lua"' "kobo.koplugin settings removed"
-is 'grep -q "daily_target\"\] = 77" "$KO/settings/ZenOS/home.lua"' "ZenOS settings kept"
-is '[ -f "$KO/plugins/zenos.koplugin/main.lua" ]' "ZenOS left on the device"
+is '[ ! -e "$KO/plugins/zenos.koplugin" ] && [ ! -e "$KO/settings/ZenOS" ] && [ "$(ls -A "$KO/icons")" = owner.svg ]' "ZenOS, its settings and its icons removed, other icons kept"
+is 'grep -qx "remove ZenOS" "$E/out/deploy1.txt" && ! grep -q "^remove" "$E/out/deploy2.txt"' "second deploy removes nothing again"
+B=$(ls "$E"/backup/*.tgz | head -1)
+is 'tar -tzf "$B" | grep -q "plugins/zenos.koplugin/main.lua$" && tar -tzf "$B" | grep -q "settings/ZenOS/home.lua$"' "ZenOS and its settings are in the backup"
+is '[ "$(find "$KO/fonts/readerly" -name "Readerly_R-*.ttf" | wc -l)" = 4 ]' "the Readerly R font is installed"
 is '[ -f "$KO/plugins/kkhome.koplugin/main.lua" ] && [ -f "$KO/plugins/kkhome.koplugin/icons/home.svg" ] && [ ! -e "$KO/plugins/kkhome.koplugin/tests" ]' "our home screen installed, without its tests"
 is '[ -f "$NOTES/metadata.epub.lua" ]' "notes on kobo.koplugin books kept"
 is 'grep -qx "menu_item:main:Rescan books:nickel_misc:rescan_books" "$ROOT/.adds/nm/koreader"' "NickelMenu entry rescans books"
@@ -79,7 +86,6 @@ is 'grep -q "inkaway_palm_reject\"\] = true" "$ROOT/.adds/koreader/settings.read
 is 'grep -q "screensaver_type\"\] = \"cover\"" "$ROOT/.adds/koreader/settings.reader.lua"' "the cover of the book is the sleep screen"
 is '! grep -q "^install" "$E/out/deploy2.txt"' "second deploy installs nothing again"
 is 'grep -q "All files OK" "$E/out/deploy2.txt"' "deploy check passes"
-B=$(ls "$E"/backup/*.tgz | head -1)
 is 'tar -tzf "$B" | grep -qx ".kobo/KoboReader.sqlite"' "backup has Kobo annotations DB"
 is 'tar -tzf "$B" | grep -qx "Workbook.pdf"' "backup has books"
 is '! tar -tzf "$B" | grep -q "^.kobo-images"' "backup skips cover cache"
@@ -95,8 +101,9 @@ sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin
 # A Kobo has a sensor for rotation, the desktop does not.
 sed -i 's/^local Device = Generic:extend{/&\n    hasGSensor = yes,/' "$D/frontend/device/sdl/device.lua"
 # Not Rakuyomi: its server is an ARM program.
-for p in kkhome ink-away zenos sudokuplus updatesmanager appstore; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
+for p in kkhome ink-away sudokuplus updatesmanager appstore; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
 mkdir -p "$D/patches"; cp "$ROOT"/.adds/koreader/patches/*.lua "$D/patches/"
+cp -r "$KO/fonts/readerly" "$D/fonts/"
 mkdir -p "$D/data/dict"; cp -r "$KO"/data/dict/*-* "$D/data/dict/"
 cp "$ROOT/.adds/koreader/settings.reader.lua" "$D/"
 cp -r "$ROOT/.adds/koreader/settings" "$D/"
@@ -110,7 +117,7 @@ mkdir -p "$D/patches"; cp "$T/e2e/2-zz-e2e.lua" "$D/patches/"
     timeout 120 ./koreader.sh >"$E/out/koreader.txt" 2>&1) || true
 is 'grep -q "inkaway-loaded true" "$E/out/log.txt"' "KOReader loads Ink Away"
 is 'grep -q "^home kkhome$" "$E/out/log.txt"' "KOReader starts with our home screen"
-is 'grep -q "zenos-loaded false" "$E/out/log.txt" && [ ! -e "$E/out/zenos-ran" ]' "ZenOS is switched off"
+is 'grep -q "zenos-loaded false" "$E/out/log.txt" && [ ! -e "$E/out/zenos-ran" ]' "ZenOS does not run"
 is 'grep -q "^apps .*notes.*dictionary.*catalog.*news files" "$E/out/log.txt"' "notes, dictionary, OPDS, News and Files are on the apps page"
 is 'grep -q "^light 1[0-9]*$" "$E/out/log.txt"' "the light follows the clock"
 is 'grep -qxF "opds-path $ROOT/Books/Test - Tester.epub" "$E/out/log.txt"' "OPDS downloads go to Books"
@@ -124,7 +131,7 @@ is '[ -f "$E/out/dict.png" ]' "screenshot of a book with the dictionary"
 is 'grep -q "palm true" "$E/out/log.txt"' "Ink Away sees palm rejection on"
 is 'grep -qxF "library $ROOT/Books" "$E/out/log.txt"' "Folders in the library opens Books"
 is 'grep -qxF "news $ROOT/News" "$E/out/log.txt"' "the News tile opens News"
-is 'grep -q "reader-font Readerly R" "$E/out/log.txt"' "a new book opens in Readerly R"
+is 'grep -q "reader-font Readerly R true" "$E/out/log.txt"' "a new book opens in Readerly R"
 is 'grep -qxF "files $ROOT" "$E/out/log.txt"' "the Files tile opens the whole storage"
 is '[ "$(grep -c "^file-row " "$E/out/log.txt")" -ge 6 ]' "Files lists the notebook, export and fonts folders"
 is 'grep -q "^menu .*setting.*tools" "$E/out/log.txt"' "KOReader's settings and tools are in the top menu"

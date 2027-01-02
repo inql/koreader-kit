@@ -12,10 +12,7 @@ if dev.files then folders[#folders + 1] = { id = "files", label = "Files", path 
 return {
     reader = {
         kkhome = { folders = S.replace(folders) },
-        -- autowarmth: as in base. An older deploy may have left ZenOS on the device; it
-        -- stays there, switched off, with its settings.
-        plugins_disabled = S.replace({ autowarmth = true, zenos = true }),
-        -- ZenOS sets this to a page of its own, and then nothing would happen here.
+        -- ZenOS, from older deploys, set this to a page of its own, and then nothing would happen.
         end_document_action = "pop-up",
     },
 }
