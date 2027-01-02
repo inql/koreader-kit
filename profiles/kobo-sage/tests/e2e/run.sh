@@ -92,6 +92,8 @@ is 'KK_ROOT=$ROOT ./deploy.sh kobo-sage --check | grep -q "up to date"' "--check
 tar -xJf .cache/koreader-linux-x86_64.tar.xz -C "$E/desk"
 D=$E/desk/lib/koreader
 sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' "$D/frontend/device.lua"
+# A Kobo has a sensor for rotation, the desktop does not.
+sed -i 's/^local Device = Generic:extend{/&\n    hasGSensor = yes,/' "$D/frontend/device/sdl/device.lua"
 # Not Rakuyomi: its server is an ARM program.
 for p in kkhome ink-away zenos sudokuplus updatesmanager appstore; do cp -r "$ROOT/.adds/koreader/plugins/$p.koplugin" "$D/plugins/"; done
 mkdir -p "$D/patches"; cp "$ROOT"/.adds/koreader/patches/*.lua "$D/patches/"
@@ -112,6 +114,8 @@ is 'grep -q "zenos-loaded false" "$E/out/log.txt" && [ ! -e "$E/out/zenos-ran" ]
 is 'grep -q "^apps .*notes.*dictionary.*catalog.*news files" "$E/out/log.txt"' "notes, dictionary, OPDS, News and Files are on the apps page"
 is 'grep -q "^light 1[0-9]*$" "$E/out/log.txt"' "the light follows the clock"
 is 'grep -qxF "opds-path $ROOT/Books/Test - Tester.epub" "$E/out/log.txt"' "OPDS downloads go to Books"
+is 'grep -q "^turned 2 2$" "$E/out/log.txt"' "the sensor turns the screen upside down, but not sideways"
+is 'grep -q "^turned-book 2$" "$E/out/log.txt" && grep -q "^turned-home 2$" "$E/out/log.txt"' "it stays so when a book opens and closes"
 is '[ -f "$E/out/home.png" ]' "screenshot of the home screen"
 is 'grep -q "^dict [1-9]" "$E/out/log.txt"' "a Polish word is found in the dictionary"
 is 'grep -q "home-closes-book true" "$E/out/log.txt"' "Home in the panel closes the book"
