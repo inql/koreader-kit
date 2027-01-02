@@ -124,6 +124,22 @@ end
 local function closed_book() return not reader() and name(top()) == "kkhome" end
 
 -- What to wait for, as seconds or as a function (10 seconds at most), and what to do then.
+-- The labels of the tiles on the home screen or the apps page.
+local function apps()
+    local out = {}
+    for _, tile in ipairs(find(top(), function(w) return w.hold_callback and w.ges_events and w[1][1] and #w[1][1] == 3 end)) do
+        out[#out + 1] = tile[1][1][3].text
+    end
+    return table.concat(out, ", ")
+end
+local function hold_app(s)
+    for _, tile in ipairs(find(top(), function(w) return w.hold_callback and w.ges_events end)) do
+        if #find(tile, function(w) return w.text == s end) > 0 then
+            return gesture("hold", point(tile.dimen.x + tile.dimen.w / 2, tile.dimen.y + tile.dimen.h / 2))
+        end
+    end
+end
+
 local steps = {
     -- The statistics plugin shows a message at its very first start.
     { function() return fm() and name(top()) == "nil" end, function() if name(top()) == "nil" then UIManager:close(top()) end end },
@@ -324,7 +340,22 @@ local steps = {
     { 0.5, function() L("home-page-closed", name(top())); hold_tile("Finished") end },
     { 0.5, function() shot("21-book-page-finished"); tap_text("Read again") end },
     { reader, function() L("page-read", reader() and reader().document.file or "none"); reader():onHome() end },
-    { closed_book, function() tap_text("Authors") end },
+    { closed_book, function() L("row", apps()); hold_app("Minesweeper") end },
+    { 0.5, function() shot("22-take-off"); tap_text("Take off") end },
+    { 0.5, function() L("row-less", apps(), "|", texts():match("Add") or ""); shot("23-free-place"); tap_text("Add") end },
+    { 0.5, function()
+        L("pick", name(top()), texts():match("^[^|]+"), tostring(texts():find("Sudoku", 1, true) ~= nil))
+        shot("24-pick")
+        tap_text("News")
+    end },
+    { 0.5, function() L("row-more", name(top()), apps()); shot("25-changed"); tap_text("All") end },
+    { 0.5, function() hold_app("Search") end },
+    { 0.5, function() tap_text("Put on") end },
+    { 0.5, function() hold_app("Dictionary") end },
+    { 0.5, function() L("row-full", tostring(texts():find("No room", 1, true) ~= nil)); UIManager:close(top()); hold_app("News") end },
+    { 0.5, function() tap_text("Take off") end },
+    { 0.5, function() L("still-apps", name(top())); tap_text("Home") end },
+    { 0.5, function() L("row-apps-page", apps()); tap_text("Authors") end },
     { 0.5, function() tap_entry("Unknown author") end },
     { 1, function() tap_entry(top().item_table[1].text) end },
     { reader, function()
