@@ -452,22 +452,40 @@ local app_steps = {
     { closed_book, function() L("after-catalog-book", name(top())); tap_text("43%") end },
     { reader, function()
         local before = powerd:frontlightIntensity()
-        gesture("swipe", point(5, 9), "south")
+        gesture("swipe", point(5, Screen:getHeight() / 2), "south")
         L("book-edge", tostring(powerd:frontlightIntensity() < before), tostring(top() == reader()))
         powerd:setIntensity(before)
-        from_top("pan")
+        -- The same panel along the whole edge, from a tap, a quick and a slow swipe.
+        -- A tap that is set for a corner (KOReader sets two) goes first.
+        local set, seen = reader().gestures.gestures, {}
+        set.tap_top_left_corner = { night_mode = true }
+        tap(5, 9)
+        L("book-corner", tostring(G_reader_settings:isTrue("night_mode")), tostring(top() == reader()))
+        tap(5, 9)
+        set.tap_top_left_corner, set.tap_top_right_corner = nil, nil
+        for _, x in ipairs({ 5, math.floor(Screen:getWidth() / 2), Screen:getWidth() - 5 }) do
+            for _, ges in ipairs({ "tap", "swipe", "pan" }) do
+                gesture(ges, point(x, 9), "south")
+                seen[#seen + 1] = name(top()) == "kkhome_panel" and "panel" or ges .. " at " .. x
+                -- The finger of a slow swipe is still down: the panel gets the rest.
+                if ges == "pan" then gesture("pan", point(x, 200), "south"); gesture("swipe", point(x, 9), "south") end
+                if name(top()) ~= "kkhome_panel" then seen[#seen + 1] = "closed" end
+                tap(Screen:getWidth() / 2, Screen:getHeight() - 9)
+            end
+        end
+        L("book-top", table.concat(seen, " "))
+        L("book-light", tostring(powerd:frontlightIntensity() == before), tostring(top() == reader()))
         from_top("swipe")
     end },
     { 0.5, function()
         L("book-swipe", name(top()))
         shot("30-panel-in-book")
-        gesture("tap", point(Screen:getWidth() / 2, Screen:getHeight() - 9))
+        tap_text("Gestures")
     end },
-    { 0.5, function() from_top("tap") end },
     { 0.5, function()
-        L("book-tap", tostring(reader().menu.menu_container ~= nil and name(top()) ~= "kkhome_panel"))
-        reader().menu:onCloseReaderMenu()
-        reader().config:onCloseConfigMenu()
+        L("book-gestures", tostring(top().kv_pairs ~= nil and #top().kv_pairs > 0))
+        shot("30-gestures")
+        UIManager:close(top())
         from_top("swipe")
     end },
     { 0.5, function() tap_text("Contents") end },

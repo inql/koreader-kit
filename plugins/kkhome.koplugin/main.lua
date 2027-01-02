@@ -42,27 +42,24 @@ function KKHome:onShow()
     if session.show then self:onKKHome() end
 end
 
--- In a book, a swipe down from the top opens the panel instead of KOReader's menu. The
--- menu still opens with a tap there, and with Menu in the panel.
+-- In a book, a tap or a swipe down at the top opens the panel, the same along the whole
+-- edge. KOReader's menu, which opens there by itself, is one tap away: Menu in the panel.
 function KKHome:onReaderReady()
-    if not Device:isTouchDevice() then return end
-    -- Between the edges, where a swipe can set the light, and as high as KOReader's zone.
-    local left, right = G_defaults:readSetting("DSWIPE_ZONE_LEFT_EDGE").w, G_defaults:readSetting("DSWIPE_ZONE_RIGHT_EDGE").x
-    local zone = { ratio_x = left, ratio_y = 0, ratio_w = right - left, ratio_h = G_defaults:readSetting("DTAP_ZONE_MENU_EXT").h }
-    local function on_south(act)
-        return function(ges)
-            if ges.direction ~= "south" then return end
-            if act then act() end
-            return true
-        end
+    local menu = self.ui.menu
+    menu.onTapShowMenu = function() return self:onKKPanel() end
+    -- KOReader calls this while the finger still moves, so a slow swipe works too.
+    menu.onSwipeShowMenu = function(_, ges)
+        if ges.direction ~= "south" then return end
+        self.ui:handleEvent(Event:new("HandledAsSwipe"))   -- or the page moves with the finger
+        return self:onKKPanel()
     end
-    self.ui:registerTouchZones({
-        { id = "kkhome_swipe", ges = "swipe", screen_zone = zone, handler = on_south(function() self:onKKPanel() end),
-            overrides = { "readermenu_swipe", "readermenu_ext_swipe" } },
-        -- KOReader opens its menu while the finger still moves, so that has to go too.
-        { id = "kkhome_pan", ges = "pan", screen_zone = zone, handler = on_south(),
-            overrides = { "readermenu_pan", "readermenu_ext_pan" } },
-    })
+    if not Device:isTouchDevice() then return end
+    -- In the corners a quick swipe would set the light. Below them it still does.
+    local zone = G_defaults:readSetting("DTAP_ZONE_MENU")
+    self.ui:registerTouchZones({ { id = "kkhome_top", ges = "swipe",
+        screen_zone = { ratio_x = zone.x, ratio_y = zone.y, ratio_w = zone.w, ratio_h = zone.h },
+        handler = function(ges) return menu:onSwipeShowMenu(ges) end,
+        overrides = { "one_finger_swipe_left_edge_down", "one_finger_swipe_right_edge_down" } } })
 end
 
 -- Title, progress and cover of a book. Covers come from CoverBrowser's cache.
@@ -124,6 +121,8 @@ function KKHome:buttons()
     end }
     if Device:canSuspend() then out[#out + 1] = opens("sleep", "Sleep", "RequestSuspend") end
     if self.ui.document then
+        -- KOReader's own list of the gestures that are set.
+        if Device:isTouchDevice() and self.ui.gestures then out[#out + 1] = opens("gestures", "Gestures", "ShowGestureOverview") end
         return { out, {
             opens("contents", "Contents", "ShowToc"),
             opens("bookmarks", "Bookmarks", "ShowBookmark"),
