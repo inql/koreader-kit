@@ -348,15 +348,24 @@ local steps = {
     end },
     { closed_book, function() L("after-list-book", name(top()), name(UIManager._window_stack[#UIManager._window_stack - 1].widget)); UIManager:quit() end },
 }
+-- Do it after this many seconds in which KOReader had nothing else to do. A step that
+-- starts late was held up by something, and what the last tap started may still run.
+local function when_quiet(seconds, act)
+    local now = require("ui/time").now
+    local due = now() + require("ui/time").s(seconds)
+    UIManager:scheduleIn(seconds, function()
+        if now() - due > require("ui/time").s(0.1) then when_quiet(seconds, act) else act() end
+    end)
+end
 local function run(i)
     local s, tries = steps[i], 0
     if not s then return end
     local wait, act = s[1], function() s[2](); run(i + 1) end
-    if type(wait) == "number" then return UIManager:scheduleIn(wait, act) end
+    if type(wait) == "number" then return when_quiet(wait, act) end
     local function look()
         tries = tries + 1
         -- A little longer, so that what comes with it is there too.
-        if wait() or tries == 100 then UIManager:scheduleIn(0.5, act) else UIManager:scheduleIn(0.1, look) end
+        if wait() or tries == 100 then when_quiet(0.5, act) else UIManager:scheduleIn(0.1, look) end
     end
     look()
 end
