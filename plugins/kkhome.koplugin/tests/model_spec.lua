@@ -124,6 +124,13 @@ describe("kkhome layout", function()
     end)
 end)
 
+describe("kkhome cover", function()
+    it("keeps its shape and stays inside the frame", function()
+        assert.same({ 396, 571 }, { model.cover_size(444, 640, 396, 596) })   -- a little wide: room above and below
+        assert.same({ 368, 596 }, { model.cover_size(183, 296, 396, 596) })   -- narrow: room left and right
+    end)
+end)
+
 describe("kkhome light bar", function()
     it("turns a place on the bar into a step", function()
         assert.equal(0, model.bar_value(0, 1000, 0, 100))

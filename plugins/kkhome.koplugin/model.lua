@@ -261,6 +261,12 @@ function M.layout(w, h)
     return l
 end
 
+-- The size of a cover of w x h that fills a box without changing its shape.
+function M.cover_size(w, h, max_w, max_h)
+    local scale = math.min(max_w / w, max_h / h)
+    return math.max(1, math.floor(w * scale + 0.5)), math.max(1, math.floor(h * scale + 0.5))
+end
+
 -- The value for a tap `x` pixels into a bar that is `width` wide.
 function M.bar_value(x, width, min, max)
     local share = math.max(0, math.min(1, x / width))
