@@ -7,6 +7,12 @@ return {
         download_dir = dev.books,   -- OPDS downloads go straight into the library
         input_ignore_gsensor = true,   -- no auto rotation; Settings > Screen > Rotation turns it by hand
         kobo_plugin = S.DEL,   -- kobo.koplugin is gone (profile.sh)
+        -- Asleep: the cover of the book, over the whole screen. Much narrower covers keep their shape.
+        screensaver_type = "cover",
+        screensaver_show_message = false,
+        screensaver_img_background = "white",
+        screensaver_stretch_images = true,
+        screensaver_stretch_limit_percentage = 8,
         -- The Sage has no light sensor. Brightness is 0-100, warmth 0-10.
         kkhome = { light = {
             day = { at = "07:00", brightness = 12, warmth = 0, night_mode = false },
