@@ -5,7 +5,7 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 | Profile | Device |
 |---|---|
 | `kindle-pw3` | Jailbroken Kindle Paperwhite 3: an adult mode and a locked kids mode, both on ZenOS, switched in the app with a PIN |
-| `kobo-sage` | Kobo Sage: KOReader + NickelMenu next to Kobo's software, Ink Away pen plugin with palm rejection, online manga |
+| `kobo-sage` | Kobo Sage: KOReader + NickelMenu next to Kobo's software, our own home screen, Ink Away pen plugin with palm rejection, online manga |
 | `pocketbook-628` | PocketBook Touch Lux 5: KOReader with the adult ZenOS setup (not tried on a device yet) |
 
 ## Layout
@@ -22,7 +22,7 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 | `tests/unit` | busted specs for the shared code |
 | `platforms/<kindle\|kobo\|pocketbook>/platform.sh` | USB label, KOReader folder, backup folder, install steps and patches every device of that kind needs |
 | `setups/<name>.lua`, `setups/<name>/` | Device-neutral options: settings, and for some also patches, an install step and pinned downloads (list in `setups/README.md`) |
-| `plugins/kkhome.koplugin/` | Our own home screen, not installed on any device yet (see below) |
+| `plugins/kkhome.koplugin/` | Our own home screen, used by `kobo-sage` (see below) |
 | `profiles/<name>/profile.sh` | Which platform, plugins, the profile's own install steps and backup list |
 | `profiles/<name>/profile.lua` | Device paths and, per KOReader folder, the setups it uses |
 | `profiles/<name>/config/` | The profile's own values on top of the setups (`common.lua`, `<setup>.lua`) and `local.lua` |
@@ -66,7 +66,7 @@ it for a few minutes).
 
 ```sh
 ./tools/preview.sh kindle-pw3 kids   # adult (default) or kids; the PIN is the one from the backup
-./tools/preview.sh kobo-sage         # ZenOS + Ink Away as on the Sage
+./tools/preview.sh kobo-sage         # our home screen + Ink Away as on the Sage
 ```
 
 - `KK_PREVIEW_BOOKS=~/Books ./tools/preview.sh kobo-sage` uses your own books.
@@ -78,11 +78,12 @@ it for a few minutes).
 - Still needs the device: e-ink refresh, the device's own UI and USB, Wi-Fi,
   frontlight, battery, the sleep screen, real touch and the pen.
 
-### Home screen (`kkhome`, in progress)
+### Home screen (`kkhome`)
 
 One home screen for every device: clock, the last three books and a row of apps,
 with a page for the library and one for all apps. It lies on top of KOReader's own
-file manager, which shows the folders, and does not need ZenOS. No profile installs it yet.
+file manager, which shows the folders, and does not need ZenOS. The setup `home` switches
+it on, and `KK_OWN_PLUGINS` in `profile.sh` installs it; only `kobo-sage` does so far.
 
 ```sh
 ./plugins/kkhome.koplugin/tests/run.sh kobo-sage          # click test, screenshots in .cache/home-kobo-sage-*/out
@@ -271,19 +272,18 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
 - NickelMenu `KoboRoot.tgz` goes to `.kobo/`; Kobo installs it on the next
   restart after eject. `.adds/nm/koreader` adds KOReader to the main menu.
   These Kobo steps live in `platforms/kobo/platform.sh`.
-- Bottom tabs: Library (`Books/`), Authors, Series, Home, Manga, News, Files (the
-  whole storage, with Kobo's notebook and export folders). No favourites, no quote on
-  the home screen.
-- ZenOS's Zen Mode is off, so KOReader's own settings, tools and search tabs are in
-  the top menu.
+- Our own home screen (`kkhome`, see above), with News and Files (the whole storage, with
+  Kobo's notebook and export folders) as tiles. Tiles picked on the Kobo stay after a deploy.
+- ZenOS of older deploys stays on the Kobo, switched off, with its settings. To go back:
+  switch ZenOS on and "Home screen" off in KOReader's plugin list and restart. The next
+  deploy switches ZenOS off again.
 - Manga reads online through Rakuyomi. Its Kindle build is the one for Kobo.
 - App Store installs more plugins on the Kobo; deploys leave those alone. App Store and
   Updates Manager can also update the plugins in `vendor.lock`, but the next deploy puts
   the pinned versions back, so raise the pins there too.
-- Books come from OPDS in KOReader (`opds_url` in `config/local.lua`) into `Books/`.
+- Books come from OPDS in KOReader into `Books/`.
   The NickelMenu item "Rescan books" makes Kobo's own software list new downloads.
-  Server with a login: add it once on the Kobo in the OPDS catalog list, with the
-  same URL as `opds_url`. KOReader downloads EPUB; it does not offer files that
+  Add your server once on the Kobo in the OPDS catalog list. KOReader downloads EPUB; it does not offer files that
   the server labels as KEPUB (`application/kepub+zip`).
 - `koreader-kobo` (not `kobov5`: the Sage runs the 4.x line) unzips into
   `.adds/`, over the old copy, so settings stay.

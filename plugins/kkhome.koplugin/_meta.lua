@@ -1,4 +1,4 @@
 return {
-    fullname = "koreader-kit home",
-    description = "Home screen: clock, last three books, apps.",
+    fullname = "Home screen",
+    description = "koreader-kit: clock, last three books, apps.",
 }
