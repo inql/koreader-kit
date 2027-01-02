@@ -139,7 +139,8 @@ function Home:content()
         if i > 1 then table.insert(covers, HorizontalSpan:new{ width = l.gap }) end
         local book = home.book(file)
         table.insert(covers, self:cover(book, { w = l.cover_w, h = l.cover_h, font = l.head_font,
-            label = book.progress, callback = function() home.open_book(file) end }))
+            label = book.progress, callback = function() home.open_book(file) end,
+            hold_callback = function() home.show_book(file) end }))
     end
     if #files == 0 then
         covers = centered(l.width, l.cover_h + l.label, text("No books opened yet", l.date_font))

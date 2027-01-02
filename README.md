@@ -98,6 +98,8 @@ file manager, which shows the folders, and does not need ZenOS. No profile insta
   by title, author, last read or newest, and filtered by reading status. Swipe or use the
   page buttons to turn the page; a long press opens KOReader's menu for a book. "Folders"
   goes to the file manager.
+- A tap in the library opens the page of the book: facts, description, status and a button
+  to read it. On the home screen a tap opens the book itself, a long press its page.
 - "Authors" and "Series" list the same books. An author's books show in KOReader's search
   results view, in the display mode set there.
 - All three need the CoverBrowser plugin, which reads covers and metadata. New books are

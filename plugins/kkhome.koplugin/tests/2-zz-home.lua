@@ -113,10 +113,21 @@ local function light_now()
         .. tostring(G_reader_settings:isTrue("night_mode"))
 end
 
+local function images(n) return function() return #find(top(), function(w) return w.image end) >= n end end
+local function opened_app() return name(top()) ~= "kkhome_apps" end
+-- The texts on a page, without icons.
+local function texts()
+    local out = {}
+    for _, w in ipairs(find(top(), function(w) return type(w.text) == "string" and w.text ~= "" end)) do out[#out + 1] = w.text end
+    return table.concat(out, " | ")
+end
+local function closed_book() return not reader() and name(top()) == "kkhome" end
+
+-- What to wait for, as seconds or as a function (10 seconds at most), and what to do then.
 local steps = {
     -- The statistics plugin shows a message at its very first start.
-    { 5, function() if name(top()) == "nil" then UIManager:close(top()) end end },
-    { 2, function()
+    { function() return fm() and name(top()) == "nil" end, function() if name(top()) == "nil" then UIManager:close(top()) end end },
+    { images(3), function()
         local page = top()
         L("start", name(page))
         L("covers", #find(page, function(w) return w.image end))
@@ -125,13 +136,13 @@ local steps = {
         tap_text("All")
     end },
     { 0.5, function() L("all", name(top())); shot("2-apps"); tap_text("Sudoku") end },
-    { 2, function()
+    { opened_app, function()
         L("sudoku-opens", tostring(name(top()) ~= "kkhome_apps"))
         shot("3-sudoku")
         close_to("kkhome_apps")
         tap_text("Minesweeper")
     end },
-    { 2, function()
+    { opened_app, function()
         L("minesweeper-opens", tostring(name(top()) ~= "kkhome_apps"))
         shot("4-minesweeper")
         close_to("kkhome_apps")
@@ -151,13 +162,13 @@ local steps = {
         L("after-drag", lights())
         tap_text("Night")
     end },
-    { 2, function()
+    { 1, function()
         L("night", tostring(G_reader_settings:isTrue("night_mode")), name(top()))
         shot("6-panel-night")
         tap_text("Night")
     end },
     { 0.5, function() L("day", tostring(G_reader_settings:isTrue("night_mode"))); tap_text("Wi-Fi") end },
-    { 4, function()
+    { function() return not require("ui/network/manager"):isWifiOn() end, function()
         L("wifi", tostring(require("ui/network/manager"):isWifiOn()))
         shot("7-panel-wifi-off")
         tap(Screen:getWidth() / 2, Screen:getHeight() - 20)
@@ -169,12 +180,12 @@ local steps = {
         fm().menu:onCloseFileManagerMenu()
         tap_text("Authors")
     end },
-    { 6, function() L("authors", entries()); shot("11-authors"); tap_entry("Ann Bell") end },
-    { 4, function() L("author-books", books()); shot("12-author"); top():onClose() end },
+    { function() return entries():find("Max Roe 12, Unknown author 1", 1, true) end, function() L("authors", entries()); shot("11-authors"); tap_entry("Ann Bell") end },
+    { images(3), function() L("author-books", books()); shot("12-author"); top():onClose() end },
     { 0.5, function() L("back-to-authors", tostring(entries():find("Cy Dunn", 1, true) ~= nil)); top():onClose() end },
     { 0.5, function() L("home-again", name(top())); tap_text("Series") end },
     { 0.5, function() L("series", entries()); shot("13-series"); tap_entry("Sky Tales") end },
-    { 2, function()
+    { images(2), function()
         L("series-books", books())
         shot("14-series-books")
         -- As "Delete" in the long-press menu: the file goes, then the menu's own clean-up.
@@ -198,7 +209,7 @@ local steps = {
     end },
     { 0.5, function() L("news", name(top()), fm().file_chooser.path); fm().title_bar.left_button.callback() end },
     { 0.5, function() tap_text("Library") end },
-    { 5, function()
+    { images(12), function()
         L("grid", name(top()), total())
         L("grid-fits", tostring(top()[1][1][1]:getSize().h <= Screen:getHeight()))
         L("by-title", tiles())
@@ -236,7 +247,18 @@ local steps = {
     { 0.4, function() tap_text("On hold") end },
     { 0.4, function() tap_text("Home") end },
     { 0.4, function() L("grid-home", name(top())); tap_text("Library") end },
-    { 0.4, function() L("kept", tiles()); tap_text("On hold") end },
+    { 0.4, function() L("kept", tiles()); tap_text("43% Sea") end },
+    { images(1), function()
+        L("page", name(top()), (texts():gsub(" | Long ago.*", "")))
+        L("page-text", tostring(texts():find("Long ago, a <small> boat", 1, true) ~= nil))
+        L("page-fits", tostring(top()[1][1][1]:getSize().h <= Screen:getHeight()))
+        shot("20-book-page")
+        tap_text("Long ago")
+    end },
+    { 0.4, function() L("description", tostring(name(top()) ~= "kkhome_book")); UIManager:close(top()); tap_text("More") end },
+    { 0.4, function() L("page-menu", tostring(name(top()) ~= "kkhome_book")); UIManager:close(top()); tap_text("Reading") end },
+    { 0.4, function() L("page-status", texts():match("Reading.*Finished")); tap_text("Library") end },
+    { 0.4, function() L("none-on-hold", tostring(texts():find("No books here", 1, true) ~= nil), total()); tap_text("On hold") end },
     { 0.4, function() tap_text("All books") end },
     { 0.4, function() tap_text("Folders") end },
     { 0.5, function() L("folders", name(top())); L("library-path", fm().file_chooser.path); shot("8-library"); fm().title_bar.left_button.callback() end },
@@ -278,7 +300,7 @@ local steps = {
         tap_text("Home")
     end },
     { 0.5, function() tap_text("0%") end },
-    { 5, function()
+    { reader, function()
         L("book", reader() and reader().document.file or "none")
         UIManager:sendEvent(Event:new("KKPanel"))   -- as the gesture does
     end },
@@ -290,17 +312,22 @@ local steps = {
         L("book-again", tostring(top() == reader()), tostring(require("device"):getPowerDevice():frontlightIntensity()))
         reader():onHome()   -- "File browser" in the reader's menu
     end },
-    { 3, function()
+    { closed_book, function()
         L("after-book", name(top()))
         local progress = find(top(), function(w) return w.text and (w.text:match("^%d+%%$") or w.text == "Finished") end)
         for i, w in ipairs(progress) do progress[i] = w.text end
         L("order", table.concat(progress, " "))
         shot("10-after-book")
-        tap_text("Authors")
+        hold_tile("43%")
     end },
+    { 0.5, function() L("home-page", name(top())); tap_text("Home") end },
+    { 0.5, function() L("home-page-closed", name(top())); hold_tile("Finished") end },
+    { 0.5, function() shot("21-book-page-finished"); tap_text("Read again") end },
+    { reader, function() L("page-read", reader() and reader().document.file or "none"); reader():onHome() end },
+    { closed_book, function() tap_text("Authors") end },
     { 0.5, function() tap_entry("Unknown author") end },
-    { 2, function() tap_entry(top().item_table[1].text) end },
-    { 4, function()
+    { 1, function() tap_entry(top().item_table[1].text) end },
+    { reader, function()
         L("list-book", reader() and reader().document.file or "none")
         G_reader_settings:readSetting("kkhome").light = { day = { at = "07:00", brightness = 12, warmth = 1, night_mode = false },
             night = { at = "21:00", brightness = 6, warmth = 6, night_mode = true } }
@@ -319,10 +346,18 @@ local steps = {
         L("light-on", light_now())
         reader():onHome()
     end },
-    { 3, function() L("after-list-book", name(top()), name(UIManager._window_stack[#UIManager._window_stack - 1].widget)); UIManager:quit() end },
+    { closed_book, function() L("after-list-book", name(top()), name(UIManager._window_stack[#UIManager._window_stack - 1].widget)); UIManager:quit() end },
 }
 local function run(i)
-    local s = steps[i]
-    if s then UIManager:scheduleIn(s[1], function() s[2](); run(i + 1) end) end
+    local s, tries = steps[i], 0
+    if not s then return end
+    local wait, act = s[1], function() s[2](); run(i + 1) end
+    if type(wait) == "number" then return UIManager:scheduleIn(wait, act) end
+    local function look()
+        tries = tries + 1
+        -- A little longer, so that what comes with it is there too.
+        if wait() or tries == 100 then UIManager:scheduleIn(0.5, act) else UIManager:scheduleIn(0.1, look) end
+    end
+    look()
 end
 run(1)

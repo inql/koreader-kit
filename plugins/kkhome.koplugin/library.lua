@@ -1,7 +1,6 @@
 -- The library: a grid of covers with sort and filter, one screen at a time.
 local ButtonDialog = require("ui/widget/buttondialog")
 local Device = require("device")
-local FileSearcher = require("apps/filemanager/filemanagerfilesearcher")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
@@ -108,8 +107,8 @@ end
 function Library:tile(book)
     local l = self.l
     return self:cover(self.home.book(book.file), { w = l.tile_w, h = l.tile_h, font = l.label_font,
-        label = model.label(book), callback = function() self.home.open_book(book.file) end,
-        hold_callback = function() self:menu(book.file) end })
+        label = model.label(book), callback = function() self.home.show_book(book.file) end,
+        hold_callback = function() self.home.book_menu(book.file, function() self:update() end) end })
 end
 
 function Library:content()
@@ -155,17 +154,10 @@ function Library:content()
     }
 end
 
--- KOReader's long-press menu of a book, from its search results.
-function Library:menu(file)
-    FileSearcher.search_results = FileSearcher.search_results or {}   -- "Delete" looks into it
-    FileSearcher.onMenuHold({
-        ui = self.home.ui, item_table = {}, close_callback = self.home.library,
-        _manager = { ui = self.home.ui, file_dialog_added_buttons = self.home.ui.filesearcher.file_dialog_added_buttons,
-            updateItemTable = function()
-                self.changed = true
-                self.books:load()
-            end },
-    }, { path = file, is_file = true, idx = 0 })
+-- A book was changed or deleted.
+function Library:update()
+    self.changed = true
+    self.books:load()
 end
 
 function Library:close()

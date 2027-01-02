@@ -82,6 +82,25 @@ describe("kkhome light bar", function()
     end)
 end)
 
+describe("kkhome book page", function()
+    it("lists author, series and progress", function()
+        assert.same({ "Ann Bell, Cy Dunn", "Sky Tales 2", "43% \u{00B7} 100 pages" }, model.facts(
+            { authors = "Ann Bell\nCy Dunn", series = "Sky Tales", series_index = 2 },
+            { percent_finished = 0.43, pages = 100 }, "reading"))
+    end)
+
+    it("leaves out what is not known", function()
+        assert.same({ "Not started" }, model.facts({}, {}, "new"))
+        assert.same({ "Sky Tales", "Not started \u{00B7} 7 pages" }, model.facts({ series = "Sky Tales", pages = 7 }, {}, "new"))
+    end)
+
+    it("names the button after the status", function()
+        assert.equal("Read", model.read_label("new"))
+        assert.equal("Continue", model.read_label("abandoned"))
+        assert.equal("Read again", model.read_label("complete"))
+    end)
+end)
+
 describe("kkhome authors and series", function()
     local function less(a, b) return a < b end
     local books = {
