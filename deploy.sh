@@ -50,13 +50,30 @@ pick_plugins() {
     done
 }
 
-# Unpack <zip> from .cache and put its <id>.koplugin folder in place: unzip
-# to a temp folder first, then move. Stamp: .kk-sha256 (pinned) or .kk-owner (device).
+# The files of one of our own plugins that go to the device: no tests.
+own_files() { (cd "$REPO/plugins/$1.koplugin" && find . -type f ! -path './tests/*' ! -name vendor.lock | sort); }
+
+# The stamp of a plugin: the hash of its zip, or of our own files.
+plugin_hash() {
+    if [ "$3" = own ]; then
+        (cd "$REPO/plugins/$1.koplugin" && own_files "$1" | xargs -d '\n' sha256sum) | sha256sum
+    else
+        sha256sum "$REPO/.cache/$2"
+    fi | cut -d' ' -f1
+}
+
+# Unpack <zip> from .cache, or copy our own plugin, and put the <id>.koplugin folder in
+# place: to a temp folder first, then move. Stamp: .kk-sha256 (pinned, own) or .kk-owner (device).
 install_plugin() {
     zip=$1; id=$2; owner=$3
     pdir="$K/$KK_KO_DIR/plugins"; tmp="$pdir/.kk-tmp"
     rm -rf "$tmp"; mkdir -p "$tmp"
-    unzip -q "$REPO/.cache/$zip" -d "$tmp"
+    if [ "$owner" = own ]; then
+        mkdir "$tmp/$id.koplugin"
+        own_files "$id" | tar -C "$REPO/plugins/$id.koplugin" -cf - -T - | tar -C "$tmp/$id.koplugin" --no-same-owner -xf -
+    else
+        unzip -q "$REPO/.cache/$zip" -d "$tmp"
+    fi
     [ -d "$tmp/$id.koplugin" ] || { echo "$zip has no $id.koplugin/ folder" >&2; exit 1; }
     rm -rf "${pdir:?}/$id.koplugin"
     mv "$tmp/$id.koplugin" "$pdir/"
@@ -64,25 +81,31 @@ install_plugin() {
     if [ "$owner" = device ]; then
         echo "installed by kindle-kit $(date +%F); updates come from the device" > "$pdir/$id.koplugin/.kk-owner"
     else
-        sha256sum "$REPO/.cache/$zip" | cut -d' ' -f1 > "$pdir/$id.koplugin/.kk-sha256"
+        plugin_hash "$id" "$zip" "$owner" > "$pdir/$id.koplugin/.kk-sha256"
     fi
     echo "install $id.koplugin ($owner)"
 }
 
 # One line per plugin: id zip owner action (install, update, keep, disable, skip).
 # pinned: reinstall when the pinned zip changed. device: install only when missing.
+# own: a plugin from this repo (KK_OWN_PLUGINS in profile.sh), reinstall when it changed.
 plugin_plan() {
+    for p in ${KK_OWN_PLUGINS:-}; do echo "$p - own yes"; done | plugin_acts
     if [ "$CATALOG" = 0 ]; then
         for p in $KK_PLUGINS; do echo "$p $p.koplugin.zip pinned yes"; done
     else
         plugins plan
-    fi | while read -r id zip owner want; do
+    fi | plugin_acts
+}
+
+plugin_acts() {
+    while read -r id zip owner want; do
         dir="$K/$KK_KO_DIR/plugins/$id.koplugin"
         if [ "$want" = no ]; then
             if [ -d "$dir" ]; then act=disable; else act=skip; fi
         elif [ "$owner" = device ]; then
             if [ -d "$dir" ]; then act=keep; else act=install; fi
-        elif [ "$(cat "$dir/.kk-sha256" 2>/dev/null)" = "$(sha256sum "$REPO/.cache/$zip" | cut -d' ' -f1)" ]; then
+        elif [ "$(cat "$dir/.kk-sha256" 2>/dev/null)" = "$(plugin_hash "$id" "$zip" "$owner")" ]; then
             act=keep
         elif [ -d "$dir" ]; then act=update; else act=install; fi
         echo "$id $zip $owner $act"
@@ -93,8 +116,8 @@ plugin_plan() {
 # setup's settings, patches and kk/ library, and the main.lua of each plugin.
 check_files() {
     luajit "$REPO/tools/apply.lua" "$PROFILE" --dirs | while IFS= read -r d; do
-        for f in settings.reader.lua settings/gestures.lua settings/ZenOS/config.lua; do echo "$K/$d/$f"; done
-        for f in "$K/$d"/patches/*.lua "$K/$d"/kk/*.lua "$K/$d/settings/ZenOS/home.lua"; do [ ! -f "$f" ] || echo "$f"; done
+        for f in settings.reader.lua settings/gestures.lua; do echo "$K/$d/$f"; done
+        for f in "$K/$d"/patches/*.lua "$K/$d"/kk/*.lua "$K/$d"/settings/ZenOS/*.lua; do [ ! -f "$f" ] || echo "$f"; done
     done
     echo "$PLAN" | while read -r id _ _ act; do
         case $act in install|update|keep) echo "$K/$KK_KO_DIR/plugins/$id.koplugin/main.lua" ;; esac

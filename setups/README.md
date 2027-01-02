@@ -10,7 +10,7 @@ in that order, then the profile's own `config/common.lua` and
 
 ```lua
 local dev, private = ...
--- dev:     the profile's device paths (profile.lua `device`): books, news
+-- dev:     the profile's device paths (profile.lua `device`): books, news, files
 -- private: the profile's config/local.lua (git-ignored), {} when missing
 ```
 
@@ -28,8 +28,9 @@ and files from earlier deploys stay.
 | Setup | What | Used by |
 |---|---|---|
 | `base` | File manager start, home folder locked, no quickstart | all |
-| `zenos` | ZenOS home screen with night mode at 21:00 | all |
-| `zenos-library` | ZenOS for adults: OPDS from `private.opds_url`, Controls buttons, News tab | all |
+| `home` | Our own home screen (`plugins/kkhome.koplugin`): News and Files tiles, ZenOS off | kobo-sage |
+| `zenos` | ZenOS home screen with night mode at 21:00 | kindle-pw3, pocketbook-628 |
+| `zenos-library` | ZenOS for adults: OPDS from `private.opds_url`, Controls buttons, News tab | kindle-pw3, pocketbook-628 |
 | `adult` | Library at `dev.books`, reading gestures | all |
 | `kids` | ZenOS lockdown, books tab only, bedtime 21:00-07:00, PIN gesture, stars on the sleep screen | kindle-pw3 |
 | `owner` | `private.owner_message` near the bottom of the sleep screen | kindle-pw3 |
