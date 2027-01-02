@@ -92,6 +92,8 @@ the library, and does not need ZenOS. No profile installs it yet.
 - A tap or swipe down at the top opens a panel: Wi-Fi, night mode, sleep, KOReader's
   settings, brightness and warmth. It shows only what the device has. The action
   "Quick panel" opens it from a gesture, also in a book.
+- Gestures set for the library in KOReader's gesture manager, such as corner taps, work on
+  the home screen and the apps page too. A button or cover under the finger goes first.
 - "Authors" and "Series" list what is in the library folder and its subfolders. They need
   the CoverBrowser plugin, which reads the books' metadata. New books are read in the
   background. The books show in KOReader's search results view, in the display mode set there.

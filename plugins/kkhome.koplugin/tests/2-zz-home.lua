@@ -178,7 +178,44 @@ local steps = {
     { 1, function() L("news", name(top()), fm().file_chooser.path); fm().title_bar.left_button.callback() end },
     { 1, function() tap_text("Library") end },
     { 1, function() L("library", name(top())); L("library-path", fm().file_chooser.path); shot("8-library"); fm().title_bar.left_button.callback() end },
-    { 1, function() L("house", name(top())); tap_text("0%") end },
+    { 1, function()
+        L("house", name(top()))
+        local set, before = fm().gestures.gestures, powerd:frontlightIntensity()
+        set.tap_left_bottom_corner, set.two_finger_swipe_north = { night_mode = true }, { increase_frontlight = 0 }
+        local function swipe_up()
+            local from = point(Screen:getWidth() / 2, Screen:getHeight() * 0.7)
+            UIManager:sendEvent(Event:new("Gesture", { ges = "two_finger_swipe", time = require("ui/time").now(), pos = from,
+                direction = "north", distance = Screen:getHeight() / 3 }))
+        end
+        swipe_up()
+        L("two-fingers", tostring(powerd:frontlightIntensity() > before), name(top()))
+        powerd:setIntensity(before)
+        tap(5, Screen:getHeight() - 5)
+        L("corner", tostring(G_reader_settings:isTrue("night_mode")))
+        tap(5, Screen:getHeight() - 5)
+        -- An empty place on the page must not open the book that lies below it in the library.
+        set.tap_left_bottom_corner = nil
+        for y = 1, 19 do tap(3, Screen:getHeight() * y / 20) end
+        L("tap-through", name(top()), tostring(reader() ~= nil))
+        set.tap_left_bottom_corner = { night_mode = true, toggle_wifi = true, settings = { show_as_quickmenu = true } }
+        tap(5, Screen:getHeight() - 5)
+        L("quickmenu", tostring(name(top()) ~= "kkhome"))
+        local night = find(top(), function(w) return w.callback and w.text and w.text:lower():find("night") end)[1]
+        night.callback()
+    end },
+    { 1, function()
+        L("quickmenu-night", tostring(G_reader_settings:isTrue("night_mode")), name(top()))
+        fm().gestures.gestures.tap_left_bottom_corner = { night_mode = true }
+        tap(5, Screen:getHeight() - 5)
+        tap_text("All")
+    end },
+    { 1, function()
+        tap(5, Screen:getHeight() - 5)
+        L("corner-apps", tostring(G_reader_settings:isTrue("night_mode")), name(top()))
+        tap(5, Screen:getHeight() - 5)
+        tap_text("Home")
+    end },
+    { 1, function() tap_text("0%") end },
     { 5, function()
         L("book", reader() and reader().document.file or "none")
         UIManager:sendEvent(Event:new("KKPanel"))   -- as the gesture does

@@ -156,6 +156,22 @@ function KKHome:actions()
     function a.time() return datetime.secondsToHour(os.time(), G_reader_settings:isTrue("twelve_hour_clock")) end
     function a.open_panel() self:onKKPanel() end
     function a.close_panel() self:close_panel() end
+    -- The user's gestures for the library (corner taps, swipes) work on a page too. The
+    -- gestures plugin registers them on the page. KOReader sends their actions only to
+    -- the page on top, so the page hands them on, but not touches and keys: these
+    -- would reach the library below.
+    function a.add_gestures(page)
+        local gestures = self.ui.gestures
+        if not gestures then return end
+        gestures.ui = page
+        gestures:initGesture()
+        gestures.ui = self.ui
+        page.active_widgets = { { handleEvent = function(_, event)
+            if event.handler == "onGesture" or event.handler:find("^onKey") then return end
+            self.ui:handleEvent(event)
+            return true -- or the page below this one hands it on a second time
+        end } }
+    end
     function a.buttons() return self:buttons() end
     a.lights = lights
     return a
