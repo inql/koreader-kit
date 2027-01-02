@@ -22,6 +22,18 @@ describe("kkhome apps", function()
         assert.same({ "sudoku", "minesweeper", "notes", "stats" }, ids(model.row(all, nil, 4)))
     end)
 
+    it("fits any number of apps on the apps page", function()
+        for _, screen in ipairs({ { 1440, 1920 }, { 1072, 1448 }, { 758, 1024 } }) do
+            local l = model.layout(screen[1], screen[2])
+            local h = screen[2] - l.status - l.head - l.gap
+            for n = 0, 24 do
+                local cols, cell = model.apps_grid(l, h, n)
+                assert.is_true(math.ceil(n / cols) * cell <= h)
+                assert.is_true(cell >= l.icon + l.label, n .. " apps")
+            end
+        end
+    end)
+
     it("adds a tile at the end, or takes it out", function()
         local row = { { id = "a" }, { id = "b" } }
         assert.same({ "a", "b", "c" }, model.toggle(row, "c"))

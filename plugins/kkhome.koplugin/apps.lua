@@ -16,4 +16,5 @@ return {
     { id = "timer", label = "Timer", module = "readtimer", event = "ShowTimer" },
     { id = "catalog", label = "Get books", module = "opds", event = "ShowOPDSCatalog" },
     { id = "search", label = "Search", module = "filesearcher", event = "ShowFileSearch" },
+    { id = "appstore", label = "App Store", module = "appstore", event = "OpenAppStoreMenu" },
 }
