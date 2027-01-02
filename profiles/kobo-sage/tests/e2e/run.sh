@@ -34,6 +34,8 @@ for p in 2-kk-hide-folders 2-kobo-virtual-library-startup 2-filemanager-menu-sep
     echo '-- old' > "$KO/patches/$p.lua"
 done
 echo old > "$ROOT/.adds/kk/kobo-patches.sha256"
+mkdir -p "$KO/rakuyomi"
+printf '{\n  "chapter_sorting_mode": "chapter_ascending",\n  "chapter_title_format": "title",\n  "preload_chapters": 2\n}' > "$KO/rakuyomi/settings.json"
 echo 'return {}' > "$NOTES/metadata.epub.lua"
 printf 'return { ["kobo_plugin"] = { ["sync_reading_state"] = true }, ["lastfile"] = "KOBO_VIRTUAL://book1/Book.epub", ["lastdir"] = "/mnt/onboard/Kobo Library" }\n' > "$KO/settings.reader.lua"
 
@@ -55,6 +57,7 @@ is 'grep -qx "menu_item:main:KOReader:cmd_spawn:quiet:exec /mnt/onboard/.adds/ko
 is '[ -x "$ROOT/.adds/koreader/koreader.sh" ]' "KOReader unzipped into .adds"
 is '[ -f "$ROOT/.adds/koreader/plugins/ink-away.koplugin/main.lua" ]' "Ink Away installed"
 is '[ -f "$KO/plugins/rakuyomi.koplugin/main.lua" ] && [ -f "$KO/plugins/updatesmanager.koplugin/main.lua" ] && [ -f "$KO/plugins/appstore.koplugin/main.lua" ]' "Rakuyomi, Updates Manager and App Store installed"
+is '[ "$(tr -d " \n" < "$KO/rakuyomi/settings.json")" = "{\"chapter_sorting_mode\":\"chapter_ascending\",\"chapter_title_format\":\"series_chapter_number\",\"preload_chapters\":2}" ]' "manga chapters are named with their series, other Rakuyomi settings kept"
 is '[ ! -e "$KO/plugins/kobo.koplugin" ] && [ ! -e "$ROOT/.adds/kk/kobo-patches.sha256" ] && [ "$(ls "$KO/patches" | tr "\n" " ")" = "2-owner-patch.lua " ]' "kobo.koplugin and patches of older deploys removed, other patches kept"
 is '! grep -q kobo_plugin "$KO/settings.reader.lua"' "kobo.koplugin settings removed"
 is 'grep -q "daily_target\"\] = 77" "$KO/settings/ZenOS/home.lua"' "ZenOS settings kept"
