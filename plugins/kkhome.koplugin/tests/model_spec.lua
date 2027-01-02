@@ -57,6 +57,8 @@ describe("kkhome layout", function()
             assert.is_true(l.used + 2.5 * l.space <= s[2])
             assert.is_true(3 * l.cover_w + 2 * l.gap <= l.width)
             assert.is_true(4 * l.icon < l.width)
+            assert.equal(12, l.per_page)
+            assert.is_true(l.tiles * l.tile_w + (l.tiles - 1) * l.gap <= l.width)
         end)
     end
 
@@ -83,10 +85,10 @@ end)
 describe("kkhome authors and series", function()
     local function less(a, b) return a < b end
     local books = {
-        { title = "Sea", authors = "Cy Dunn\nAnn Bell", series = "Sky", series_index = 10 },
-        { title = "Moon", authors = "Ann Bell", series = "Sky", series_index = 2 },
-        { title = "Hills", authors = "Ann Bell" },
-        { title = "River" },
+        { file = "1", title = "Sea", authors = "Cy Dunn\nAnn Bell", series = "Sky", series_index = 10 },
+        { file = "2", title = "Moon", authors = "Ann Bell", series = "Sky", series_index = 2 },
+        { file = "3", title = "Hills", authors = "Ann Bell" },
+        { file = "4", title = "River" },
     }
     local function show(key)
         local out = {}
@@ -104,6 +106,56 @@ describe("kkhome authors and series", function()
 
     it("lists only books in a series, in reading order", function()
         assert.same({ "Sky: Moon Sea" }, show("series"))
+    end)
+end)
+
+describe("kkhome library", function()
+    local function less(a, b) return a < b end
+    local books = {
+        { file = "1", title = "Sea", authors = "Cy Dunn", status = "reading", percent = 0.428, added = 30, read = 200 },
+        { file = "2", title = "Moon", authors = "Ann Bell", series = "Sky", series_index = 10, status = "new", added = 40 },
+        { file = "3", title = "Hills", authors = "Ann Bell", series = "Sky", series_index = 9, status = "complete", added = 10, read = 300 },
+        { file = "5", title = "River", status = "new", added = 20 },
+        { file = "4", title = "River", status = "abandoned", added = 20 },
+    }
+    local function files(list)
+        local out = {}
+        for i, book in ipairs(list) do out[i] = book.file end
+        return table.concat(out, " ")
+    end
+    local function sorted(id) return files(model.sort(model.filter(books), id, less)) end
+
+    it("sorts by title, also without a setting", function()
+        assert.equal("3 2 4 5 1", sorted("title"))
+        assert.equal("3 2 4 5 1", sorted(nil))
+    end)
+
+    it("sorts by author, then by series, unknown authors last", function()
+        assert.equal("3 2 1 4 5", sorted("author"))
+    end)
+
+    it("sorts by last read and by newest", function()
+        assert.equal("3 1 2 4 5", sorted("read"))
+        assert.equal("2 1 4 5 3", sorted("new"))
+    end)
+
+    it("filters by status and leaves the list alone", function()
+        assert.equal("2 5", files(model.filter(books, "new")))
+        assert.equal("1 2 3 5 4", files(model.filter(books, "all")))
+        assert.equal("1 2 3 5 4", files(books))
+    end)
+
+    it("marks started and finished books", function()
+        assert.equal("43% Sea", model.label(books[1]))
+        assert.equal("Moon", model.label(books[2]))
+        assert.equal("\u{2713} Hills", model.label(books[3]))
+    end)
+
+    it("stays on a page that exists", function()
+        assert.same({ 2, 3, 13 }, { model.page(2, 30, 12) })
+        assert.same({ 3, 3, 25 }, { model.page(9, 30, 12) })
+        assert.same({ 1, 1, 1 }, { model.page(0, 0, 12) })
+        assert.same({ 1, 1, 1 }, { model.page(2, 12, 12) })
     end)
 end)
 

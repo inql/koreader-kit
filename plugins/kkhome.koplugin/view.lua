@@ -83,32 +83,33 @@ function Page:app(app, w, h)
     return Tap:new{ callback = function() self.home.open_app(app) end, widgets.icon(self.l, app.id, app.label, w, h) }
 end
 
-local Home = Page:extend{ name = "kkhome" }
-
-function Home:cover(file)
+-- A book's cover, or its title in a box, with a label below.
+--   o: w, h, font (size of the title), label, callback, hold_callback
+function Page:cover(book, o)
     local l = self.l
-    local book = self.home.book(file)
     local inner
     if book.cover then
         local bw, bh = book.cover:getWidth(), book.cover:getHeight()
-        local scale = math.min(l.cover_w / bw, l.cover_h / bh)
+        local scale = math.min(o.w / bw, o.h / bh)
         inner = ImageWidget:new{ image = book.cover, image_disposable = true,
             width = math.floor(bw * scale), height = math.floor(bh * scale) }
     else
         local pad = l.gap
-        inner = TextBoxWidget:new{ text = book.title, face = face("tfont", l.head_font), alignment = "center",
-            width = l.cover_w - 2 * pad, height = l.cover_h - 2 * pad, height_adjust = true,
+        inner = TextBoxWidget:new{ text = book.title, face = face("tfont", o.font), alignment = "center",
+            width = o.w - 2 * pad, height = o.h - 2 * pad, height_adjust = true,
             height_overflow_show_ellipsis = true }
     end
     return Tap:new{
-        callback = function() self.home.open_book(file) end,
+        callback = o.callback, hold_callback = o.hold_callback,
         VerticalGroup:new{
             FrameContainer:new{ bordersize = l.line, padding = 0, margin = 0, radius = 0,
-                centered(l.cover_w - 2 * l.line, l.cover_h - 2 * l.line, inner) },
-            centered(l.cover_w, l.label, text(book.progress, l.label_font)),
+                centered(o.w - 2 * l.line, o.h - 2 * l.line, inner) },
+            centered(o.w, l.label, text(o.label, l.label_font, { width = o.w })),
         },
     }
 end
+
+local Home = Page:extend{ name = "kkhome" }
 
 -- Battery, time and date as texts.
 function Home:now()
@@ -136,7 +137,9 @@ function Home:content()
     local covers = HorizontalGroup:new{ align = "top" }
     for i, file in ipairs(files) do
         if i > 1 then table.insert(covers, HorizontalSpan:new{ width = l.gap }) end
-        table.insert(covers, self:cover(file))
+        local book = home.book(file)
+        table.insert(covers, self:cover(book, { w = l.cover_w, h = l.cover_h, font = l.head_font,
+            label = book.progress, callback = function() home.open_book(file) end }))
     end
     if #files == 0 then
         covers = centered(l.width, l.cover_h + l.label, text("No books opened yet", l.date_font))
@@ -159,7 +162,7 @@ function Home:content()
     }
 end
 
-function Home:onBack() self.home.library(); return true end
+function Home:onBack() self.home.open_library(); return true end
 
 -- The minute changed: new texts, and only the top of the screen is refreshed.
 function Home:tick()
@@ -197,4 +200,4 @@ end
 
 function Apps:onBack() self.home.close_apps(); return true end
 
-return { Home = Home, Apps = Apps }
+return { Page = Page, Home = Home, Apps = Apps }

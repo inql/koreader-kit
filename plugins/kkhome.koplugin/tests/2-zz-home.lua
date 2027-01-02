@@ -22,10 +22,18 @@ local function shot(n)
     UIManager:forceRePaint()
     Screen:shot(OUT .. "/" .. n .. ".png")
 end
+-- Is the screen the same after everything is drawn again? If not, something was left on it.
+local function clean()
+    local function pixels() return require("ffi").string(Screen.bb.data, Screen.bb.stride * Screen.bb.h) end
+    local before = pixels()
+    UIManager:setDirty("all", "full")
+    UIManager:forceRePaint()
+    return tostring(before == pixels())
+end
 local function point(x, y) return Geom:new{ x = x, y = y, w = 0, h = 0 } end
 local function gesture(ges, pos, direction, end_pos)
     UIManager:sendEvent(Event:new("Gesture", { ges = ges, time = require("ui/time").now(), pos = pos,
-        direction = direction, end_pos = end_pos }))
+        direction = direction, end_pos = end_pos, distance = Screen:getWidth() / 3 }))
 end
 local function tap(x, y) gesture("tap", point(x, y)) end
 -- Every widget below `w` for which `want` is true.
@@ -72,6 +80,19 @@ local function tap_entry(s)
     local d = find(top(), function(w) return w.entry and w.entry.text == s and w.ges_events end)[1].dimen
     tap(d.x + d.w / 2, d.y + d.h / 2)
 end
+-- The labels under the covers in the library, and how many books it has.
+local function tiles()
+    local out = {}
+    for i, tile in ipairs(find(top(), function(w) return w.hold_callback and w.ges_events end)) do out[i] = tile[1][2][1].text end
+    return table.concat(out, " ")
+end
+local function total() return find(top(), function(w) return w.text and w.text:match("^%d+ books?$") end)[1].text end
+local function swipe(direction) gesture("swipe", point(Screen:getWidth() / 2, Screen:getHeight() / 2), direction) end
+local function hold_tile(s)
+    for _, tile in ipairs(find(top(), function(w) return w.hold_callback and w.ges_events end)) do
+        if tile[1][2][1].text:find(s, 1, true) then return gesture("hold", point(tile.dimen.x + 9, tile.dimen.y + 9)) end
+    end
+end
 -- Close whatever an app opened, back to the page below it.
 local function close_to(page)
     while top() ~= fm() and name(top()) ~= page do UIManager:close(top()) end
@@ -103,7 +124,7 @@ local steps = {
         shot("1-home")
         tap_text("All")
     end },
-    { 1, function() L("all", name(top())); shot("2-apps"); tap_text("Sudoku") end },
+    { 0.5, function() L("all", name(top())); shot("2-apps"); tap_text("Sudoku") end },
     { 2, function()
         L("sudoku-opens", tostring(name(top()) ~= "kkhome_apps"))
         shot("3-sudoku")
@@ -116,8 +137,8 @@ local steps = {
         close_to("kkhome_apps")
         tap_text("Home")
     end },
-    { 1, function() tap(Screen:getWidth() / 2, 5) end },
-    { 1, function()
+    { 0.5, function() tap(Screen:getWidth() / 2, 5) end },
+    { 0.5, function()
         L("panel", name(top()))
         L("lights", lights())
         shot("5-panel")
@@ -135,24 +156,24 @@ local steps = {
         shot("6-panel-night")
         tap_text("Night")
     end },
-    { 1, function() L("day", tostring(G_reader_settings:isTrue("night_mode"))); tap_text("Wi-Fi") end },
+    { 0.5, function() L("day", tostring(G_reader_settings:isTrue("night_mode"))); tap_text("Wi-Fi") end },
     { 4, function()
         L("wifi", tostring(require("ui/network/manager"):isWifiOn()))
         shot("7-panel-wifi-off")
         tap(Screen:getWidth() / 2, Screen:getHeight() - 20)
     end },
-    { 1, function() L("panel-closed", name(top())); tap(Screen:getWidth() / 2, 5) end },
-    { 1, function() tap_text("Settings") end },
-    { 1, function()
+    { 0.5, function() L("panel-closed", name(top())); tap(Screen:getWidth() / 2, 5) end },
+    { 0.5, function() tap_text("Settings") end },
+    { 0.5, function()
         L("menu", tostring(fm().menu.menu_container ~= nil))
         fm().menu:onCloseFileManagerMenu()
         tap_text("Authors")
     end },
     { 6, function() L("authors", entries()); shot("11-authors"); tap_entry("Ann Bell") end },
     { 4, function() L("author-books", books()); shot("12-author"); top():onClose() end },
-    { 1, function() L("back-to-authors", tostring(entries():find("Cy Dunn", 1, true) ~= nil)); top():onClose() end },
-    { 1, function() L("home-again", name(top())); tap_text("Series") end },
-    { 1, function() L("series", entries()); shot("13-series"); tap_entry("Sky Tales") end },
+    { 0.5, function() L("back-to-authors", tostring(entries():find("Cy Dunn", 1, true) ~= nil)); top():onClose() end },
+    { 0.5, function() L("home-again", name(top())); tap_text("Series") end },
+    { 0.5, function() L("series", entries()); shot("13-series"); tap_entry("Sky Tales") end },
     { 2, function()
         L("series-books", books())
         shot("14-series-books")
@@ -164,21 +185,62 @@ local steps = {
         shelf._manager.files_updated = true
         shelf:onClose()
     end },
-    { 1, function()
+    { 0.5, function()
         L("deleted", entries())
         os.rename(BOOKS .. "/Sea.epub.gone", BOOKS .. "/Sea.epub")
         fm().file_chooser:changeToPath(BOOKS)   -- "Show folder"
     end },
-    { 1, function() L("folder", name(top())); fm().title_bar.left_button.callback() end },
-    { 1, function() tap_text("All") end },
-    { 1, function()
+    { 0.5, function() L("folder", name(top())); fm().title_bar.left_button.callback() end },
+    { 0.5, function() tap_text("All") end },
+    { 0.5, function()
         L("no-folder", tostring(#find(top(), function(w) return w.text == "No folder" end) == 0))
         tap_text("News")
     end },
-    { 1, function() L("news", name(top()), fm().file_chooser.path); fm().title_bar.left_button.callback() end },
-    { 1, function() tap_text("Library") end },
-    { 1, function() L("library", name(top())); L("library-path", fm().file_chooser.path); shot("8-library"); fm().title_bar.left_button.callback() end },
-    { 1, function()
+    { 0.5, function() L("news", name(top()), fm().file_chooser.path); fm().title_bar.left_button.callback() end },
+    { 0.5, function() tap_text("Library") end },
+    { 5, function()
+        L("grid", name(top()), total())
+        L("grid-fits", tostring(top()[1][1][1]:getSize().h <= Screen:getHeight()))
+        L("by-title", tiles())
+        L("grid-covers", #find(top(), function(w) return w.image end))
+        shot("15-library")
+        swipe("west")
+        L("next", tiles())
+        shot("16-library-end")
+        swipe("west")
+        L("last", tiles())
+        swipe("east")
+        L("previous", (tiles():match("^%S+")))
+    end },
+    { 0.4, function() tap_text("Title") end },
+    { 0.4, function() shot("17-sort"); tap_text("Last read") end },
+    { 0.4, function() L("by-read", (tiles():match("^%S+ %S+"))); tap_text("All books") end },
+    { 0.4, function() tap_text("Finished") end },
+    { 0.4, function() L("finished", tiles(), total()); L("clean", clean()); shot("18-finished"); tap_text("Finished") end },
+    { 0.4, function() tap_text("All books") end },
+    { 0.4, function() hold_tile("Sea") end },
+    { 0.4, function()
+        L("grid-menu", tostring(name(top()) ~= "kkhome_library"))
+        shot("19-library-menu")
+        tap_text("On hold")
+    end },
+    { 0.4, function() tap_text("All books") end },
+    { 0.4, function() tap_text("On hold") end },
+    { 0.4, function() L("on-hold", tiles()); tap_text("On hold") end },
+    { 0.4, function() tap_text("All books") end },
+    { 0.4, function() swipe("west") end },
+    { 0.4, function() hold_tile("Lantern") end },
+    { 0.4, function() tap_text("Delete") end },
+    { 0.4, function() tap_text("Delete") end },
+    { 0.4, function() L("grid-deleted", total()); tap_text("All books") end },
+    { 0.4, function() tap_text("On hold") end },
+    { 0.4, function() tap_text("Home") end },
+    { 0.4, function() L("grid-home", name(top())); tap_text("Library") end },
+    { 0.4, function() L("kept", tiles()); tap_text("On hold") end },
+    { 0.4, function() tap_text("All books") end },
+    { 0.4, function() tap_text("Folders") end },
+    { 0.5, function() L("folders", name(top())); L("library-path", fm().file_chooser.path); shot("8-library"); fm().title_bar.left_button.callback() end },
+    { 0.5, function()
         L("house", name(top()))
         local set, before = fm().gestures.gestures, powerd:frontlightIntensity()
         set.tap_left_bottom_corner, set.two_finger_swipe_north = { night_mode = true }, { increase_frontlight = 0 }
@@ -203,24 +265,24 @@ local steps = {
         local night = find(top(), function(w) return w.callback and w.text and w.text:lower():find("night") end)[1]
         night.callback()
     end },
-    { 1, function()
+    { 0.5, function()
         L("quickmenu-night", tostring(G_reader_settings:isTrue("night_mode")), name(top()))
         fm().gestures.gestures.tap_left_bottom_corner = { night_mode = true }
         tap(5, Screen:getHeight() - 5)
         tap_text("All")
     end },
-    { 1, function()
+    { 0.5, function()
         tap(5, Screen:getHeight() - 5)
         L("corner-apps", tostring(G_reader_settings:isTrue("night_mode")), name(top()))
         tap(5, Screen:getHeight() - 5)
         tap_text("Home")
     end },
-    { 1, function() tap_text("0%") end },
+    { 0.5, function() tap_text("0%") end },
     { 5, function()
         L("book", reader() and reader().document.file or "none")
         UIManager:sendEvent(Event:new("KKPanel"))   -- as the gesture does
     end },
-    { 1, function()
+    { 0.5, function()
         L("panel-in-book", name(top()))
         shot("9-book")
         gesture("pan", on_bar(0.9), "north")
@@ -236,7 +298,7 @@ local steps = {
         shot("10-after-book")
         tap_text("Authors")
     end },
-    { 1, function() tap_entry("Unknown author") end },
+    { 0.5, function() tap_entry("Unknown author") end },
     { 2, function() tap_entry(top().item_table[1].text) end },
     { 4, function()
         L("list-book", reader() and reader().document.file or "none")

@@ -81,8 +81,8 @@ it for a few minutes).
 ### Home screen (`kkhome`, in progress)
 
 One home screen for every device: clock, the last three books and a row of apps,
-with a page for all apps. It lies on top of KOReader's own file manager, which is
-the library, and does not need ZenOS. No profile installs it yet.
+with a page for the library and one for all apps. It lies on top of KOReader's own
+file manager, which shows the folders, and does not need ZenOS. No profile installs it yet.
 
 ```sh
 ./plugins/kkhome.koplugin/tests/run.sh kobo-sage          # click test, screenshots in .cache/home-kobo-sage/out
@@ -94,9 +94,14 @@ the library, and does not need ZenOS. No profile installs it yet.
   "Quick panel" opens it from a gesture, also in a book.
 - Gestures set for the library in KOReader's gesture manager, such as corner taps, work on
   the home screen and the apps page too. A button or cover under the finger goes first.
-- "Authors" and "Series" list what is in the library folder and its subfolders. They need
-  the CoverBrowser plugin, which reads the books' metadata. New books are read in the
-  background. The books show in KOReader's search results view, in the display mode set there.
+- "Library" shows the covers of all books in the library folder and its subfolders, sorted
+  by title, author, last read or newest, and filtered by reading status. Swipe or use the
+  page buttons to turn the page; a long press opens KOReader's menu for a book. "Folders"
+  goes to the file manager.
+- "Authors" and "Series" list the same books. An author's books show in KOReader's search
+  results view, in the display mode set there.
+- All three need the CoverBrowser plugin, which reads covers and metadata. New books are
+  read in the background.
 - Folders such as News can be tiles too: setting `kkhome.folders` (see `apps.lua`).
 - Brightness, warmth and night mode can change by the clock: setting `kkhome.light` (see
   `light.lua`). A level you set by hand stays until the next change.
