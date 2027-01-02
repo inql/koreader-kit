@@ -20,6 +20,12 @@ function M.inside(path, dir)
     return path == dir or path:sub(1, #dir + 1) == dir .. "/"
 end
 
+-- Columns and row height for `n` apps on the apps page, with `h` left below its heading.
+function M.apps_grid(l, h, n)
+    local cols = n > 12 and 4 or 3
+    return cols, math.min(l.grid_cell, math.floor(h / math.max(1, math.ceil(n / cols))))
+end
+
 -- The apps in the home screen row, `n` at most: the ids in `wanted` that are
 -- available, or the first ones when nothing was chosen yet.
 function M.row(apps, wanted, n)

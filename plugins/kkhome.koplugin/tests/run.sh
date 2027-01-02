@@ -24,7 +24,7 @@ D=$E/lib/koreader
 # The desktop build thinks it is a Kobo when /usr/bin/hwdetect exists (CachyOS).
 sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin/hwdetect")||' "$D/frontend/device.lua"
 cp -r "$P" "$D/plugins/"
-for z in sudokuplus minesweeper; do unzip -qo ".cache/$z.koplugin.zip" -d "$D/plugins"; done
+for z in sudokuplus minesweeper appstore; do unzip -qo ".cache/$z.koplugin.zip" -d "$D/plugins"; done
 
 # usage: book <file below books/> <title> <shape> <authors> [series] [number] [description]
 book() {
@@ -77,6 +77,8 @@ check "covers 3" "three covers, made in the background"
 check "fits true" "the page fits the screen"
 check "all kkhome_apps" "All opens the app page"
 check "sudoku-opens true" "Sudoku opens"
+check "apps-fit true" "the apps page fits the screen"
+check "appstore-opens true" "the App Store opens from the apps page"
 check "minesweeper-opens true" "Minesweeper opens"
 check "panel kkhome_panel" "a tap at the top opens the panel"
 if [ "$WARMTH" = 0 ]; then

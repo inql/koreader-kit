@@ -151,7 +151,12 @@ local steps = {
         shot("1-home")
         tap_text("All")
     end },
-    { 0.5, function() L("all", name(top())); shot("2-apps"); tap_text("Sudoku") end },
+    { 0.5, function()
+        L("all", name(top()))
+        L("apps-fit", tostring(top()[1][1][1]:getSize().h <= Screen:getHeight()))
+        shot("2-apps")
+        tap_text("Sudoku")
+    end },
     { opened_app, function()
         L("sudoku-opens", tostring(name(top()) ~= "kkhome_apps"))
         shot("3-sudoku")
@@ -161,6 +166,12 @@ local steps = {
     { opened_app, function()
         L("minesweeper-opens", tostring(name(top()) ~= "kkhome_apps"))
         shot("4-minesweeper")
+        close_to("kkhome_apps")
+        tap_text("App Store")
+    end },
+    { opened_app, function()
+        L("appstore-opens", tostring(name(top()) ~= "kkhome_apps" and texts():find("App Store", 1, true) ~= nil))
+        shot("26-appstore")
         close_to("kkhome_apps")
         tap_text("Home")
     end },

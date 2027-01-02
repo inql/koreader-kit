@@ -195,16 +195,17 @@ end
 
 function Apps:content()
     local l = self.l
-    local cols, apps = 3, self.home.apps()
+    local apps = self.home.apps()
     if self.pick then apps = model.without(apps, self.home.row()) end
+    local top = l.status + l.head
+    local cols, cell_h = model.apps_grid(l, self.dimen.h - top - l.gap, #apps)
     local cell = math.floor(l.width / cols)
     local grid = VerticalGroup:new{ align = "left" }
     for i = 1, #apps, cols do
         local row = HorizontalGroup:new{}
-        for j = i, math.min(i + cols - 1, #apps) do table.insert(row, self:app(apps[j], cell, l.grid_cell)) end
+        for j = i, math.min(i + cols - 1, #apps) do table.insert(row, self:app(apps[j], cell, cell_h)) end
         table.insert(grid, row)
     end
-    local top = l.status + l.head
     return VerticalGroup:new{
         VerticalSpan:new{ width = l.status },
         self:head(self.pick and "Add to the home screen" or "Apps", { { label = "Home", callback = self.home.close_apps } }),
