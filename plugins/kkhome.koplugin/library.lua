@@ -47,6 +47,11 @@ function Library:init()
     end
 end
 
+function Library:onSetDimensions()
+    Page.onSetDimensions(self)
+    self.books:show_covers(self.files, true)   -- another number of books fits now
+end
+
 -- New books, or another sort or filter.
 function Library:refresh(hurry)
     local set = self.home.settings()

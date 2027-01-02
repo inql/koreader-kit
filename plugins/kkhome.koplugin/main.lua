@@ -292,12 +292,14 @@ function KKHome:fetch_covers()
     local ok, cache = pcall(require, "bookinfomanager")
     if not ok then return end
     local missing_covers = require("kkhome/books").missing_covers
+    local l = self.page.l
+    local specs = { max_cover_w = l.cover_w, max_cover_h = l.cover_h }
     local files = model.recent(require("readhistory").hist, 3)
     local asked, tries = false, 0
-    local missing, shown = missing_covers(files, self.cover_specs)
+    local missing, shown = missing_covers(files, specs)
     self.poll = function()
         local state
-        missing, state = missing_covers(files, self.cover_specs)
+        missing, state = missing_covers(files, specs)
         if state ~= shown then
             shown = state
             self.page:rebuild()
@@ -322,8 +324,6 @@ end
 function KKHome:onKKHome()
     if self.page or self.ui.document then return true end
     session.show = false
-    local l = model.layout(Device.screen:getWidth(), Device.screen:getHeight())
-    self.cover_specs = { max_cover_w = l.cover_w, max_cover_h = l.cover_h }
     self.page = require("kkhome/view").Home:new{ home = self:actions() }
     UIManager:show(self.page, "full")
     self:fetch_covers()
@@ -333,6 +333,19 @@ function KKHome:onKKHome()
     end
     self:schedule_tick()
     return true
+end
+
+-- The screen was turned. KOReader tells only the book or the file manager, not the
+-- windows above it.
+function KKHome:onSetDimensions()
+    self:close_panel()
+    if self.list then self.list:close() end
+    self.list = nil
+    if not self.page then return end
+    for _, page in ipairs({ "page", "library", "apps_page", "book" }) do
+        if self[page] then self[page]:onSetDimensions() end
+    end
+    self:fetch_covers()
 end
 
 function KKHome:schedule_tick() UIManager:scheduleIn(model.next_minute(os.time()), self.tick) end

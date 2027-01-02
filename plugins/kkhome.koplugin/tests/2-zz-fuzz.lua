@@ -76,7 +76,7 @@ local function look(n)
             count[w.name] = (count[w.name] or 0) + 1
             if count[w.name] > 1 then bad("two of " .. w.name) end
             if reader() and w.name ~= "kkhome_panel" then bad(w.name .. " over a book") end
-            if w.name ~= "kkhome_panel" and w[1] and w[1][1] and w[1][1][1] and w[1][1][1].getSize and w[1][1][1]:getSize().h > H then bad(w.name .. " is too high") end
+            if w.name ~= "kkhome_panel" and w[1] and w[1][1] and w[1][1][1] and w[1][1][1].getSize and w[1][1][1]:getSize().h > Screen:getHeight() then bad(w.name .. " is too high") end
         end
     end
     if #UIManager._window_stack > 25 then bad("25 windows") end
@@ -114,6 +114,7 @@ function step()
     end
     blocked = 0
     n = n + 1
+    W, H = Screen:getWidth(), Screen:getHeight()   -- KOReader also turns back by itself when a book closes
     local w = top()
     if w then
         local key = ours(w) and w.name or reader() and "book" or "KOReader"
@@ -130,6 +131,11 @@ function step()
             if w == reader() then w:onHome()
             elseif w == fm() then w.kkhome:onKKHome()
             else UIManager:close(w) end
+        elseif random(60) == 1 then
+            local mode = random(0, 3)
+            say(out, "rotate", mode)
+            UIManager:broadcastEvent(Event:new("SetRotationMode", mode))
+            W, H = Screen:getWidth(), Screen:getHeight()
         else
             touch()
         end
