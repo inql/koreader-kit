@@ -194,7 +194,8 @@ kk_preflight
 BACKUP_DIR=${KK_BACKUP_DIR:-$HOME/$KK_BACKUP_SUBDIR}
 mkdir -p "$BACKUP_DIR"
 B="$BACKUP_DIR/$(date +%Y%m%d-%H%M%S).tgz"
-kk_backup_files | (cd "$K" && tar -czf "$B" -T -)
+kk_backup_files | (cd "$K" && tar -czf "$B.incomplete" -T -)   # the cable can drop halfway
+mv "$B.incomplete" "$B"
 echo "Backup: $B"
 
 kk_platform_install

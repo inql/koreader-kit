@@ -83,6 +83,9 @@ B=$(ls "$E"/backup/*.tgz | head -1)
 is 'tar -tzf "$B" | grep -qx ".kobo/KoboReader.sqlite"' "backup has Kobo annotations DB"
 is 'tar -tzf "$B" | grep -qx "Workbook.pdf"' "backup has books"
 is '! tar -tzf "$B" | grep -q "^.kobo-images"' "backup skips cover cache"
+R3=$E/drop; mkdir -p "$R3"; cp -r "$R2/.kobo" "$R3/"; rm -f "$R3/.kobo/KoboRoot.tgz"; echo book > "$R3/Unreadable.epub"; chmod 000 "$R3/Unreadable.epub"   # like a cable that drops
+is '! KK_ROOT=$R3 KK_BACKUP_DIR=$E/backup3 ./deploy.sh kobo-sage --no-eject >"$E/out/deploy-drop.txt" 2>&1 && [ ! -e "$R3/.adds" ]' "no deploy when the backup breaks"
+is 'ls "$E"/backup3/*.tgz.incomplete >/dev/null && ! ls "$E"/backup3/*.tgz >/dev/null 2>&1' "a broken backup is not named like a good one"
 is 'KK_ROOT=$ROOT ./deploy.sh kobo-sage --check | grep -q "up to date"' "--check after deploy: up to date"
 
 # Desktop KOReader with what the deploy put on the Kobo.
