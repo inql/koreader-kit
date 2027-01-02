@@ -1,9 +1,10 @@
 -- Home screen for koreader-kit: clock, the last three books and a row of apps,
 -- with a page for all apps. It lies on top of KOReader's file manager, which is
--- the library. Shown at start and after a book is closed.
+-- the library. Shown at start and after a book is closed. A panel with Wi-Fi,
+-- night mode and light comes down from the top, in a book through a gesture.
 local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- Own module names, so another plugin's "model" or "view" is never picked up.
-for _, name in ipairs({ "model", "apps", "view" }) do
+for _, name in ipairs({ "model", "apps", "widgets", "view", "panel" }) do
     package.preload["kkhome/" .. name] = package.preload["kkhome/" .. name] or assert(loadfile(DIR .. "/" .. name .. ".lua"))
 end
 
@@ -12,6 +13,7 @@ local Dispatcher = require("dispatcher")
 local Event = require("ui/event")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local datetime = require("datetime")
 local model = require("kkhome/model")
 
 local KKHome = WidgetContainer:extend{ name = "kkhome", is_doc_only = false }
@@ -21,6 +23,7 @@ local session = { show = true }
 
 function KKHome:init()
     Dispatcher:registerAction("kkhome_show", { category = "none", event = "KKHome", title = "Home screen", filemanager = true })
+    Dispatcher:registerAction("kkhome_panel", { category = "none", event = "KKPanel", title = "Quick panel", general = true })
     if self.ui.document then   -- in a book: Home comes back when it is closed
         session.show = true
         return
@@ -42,6 +45,50 @@ local function book(file)
         out.title = info.title or out.title
         out.cover = info.cover_bb
     end
+    return out
+end
+
+-- The lights of this device, in its own steps.
+local function lights()
+    local powerd, out = Device:getPowerDevice(), {}
+    if Device:hasFrontlight() then
+        out[#out + 1] = { label = "Brightness", min = powerd.fl_min, max = powerd.fl_max,
+            get = function() return powerd:frontlightIntensity() end,
+            set = function(v) powerd:setIntensity(v) end }
+    end
+    if Device:hasNaturalLight() then
+        out[#out + 1] = { label = "Warmth", min = powerd.fl_warmth_min, max = powerd.fl_warmth_max,
+            get = function() return powerd:toNativeWarmth(powerd:frontlightWarmth()) end,
+            set = function(v) powerd:setWarmth(powerd:fromNativeWarmth(v)) end }
+    end
+    return out
+end
+
+-- The buttons of the panel. `on` draws a button black.
+function KKHome:buttons()
+    local out = {}
+    if Device:hasWifiToggle() then
+        local NetworkMgr = require("ui/network/manager")
+        -- KOReader's own menu entry: it also asks when Wi-Fi is on without a network.
+        local entry = NetworkMgr:getWifiToggleMenuTable()
+        local done = { updateItems = function() if self.panel then self.panel:rebuild() end end }
+        out[#out + 1] = { id = "wifi", label = "Wi-Fi", on = NetworkMgr:isWifiOn(),
+            tap = function() entry.callback(done) end, hold = function() entry.hold_callback(done) end }
+    end
+    out[#out + 1] = { id = "night", label = "Night", on = G_reader_settings:isTrue("night_mode"), tap = function()
+        self.ui:handleEvent(Event:new("ToggleNightMode"))
+        self.panel:rebuild()
+    end }
+    if Device:canSuspend() then
+        out[#out + 1] = { id = "sleep", label = "Sleep", tap = function()
+            self:close_panel()
+            self.ui:handleEvent(Event:new("RequestSuspend"))
+        end }
+    end
+    out[#out + 1] = { id = "settings", label = "Settings", tap = function()
+        self:close_panel()
+        self.ui.menu:onShowMenu()
+    end }
     return out
 end
 
@@ -79,11 +126,11 @@ function KKHome:actions()
         UIManager:close(self.apps_page, "ui")
         self.apps_page = nil
     end
-    function a.menu(ges, kind)
-        local menu = self.ui.menu
-        if kind == "swipe" then return menu:onSwipeShowMenu(ges) end
-        return menu:onTapShowMenu(ges)
-    end
+    function a.time() return datetime.secondsToHour(os.time(), G_reader_settings:isTrue("twelve_hour_clock")) end
+    function a.open_panel() self:onKKPanel() end
+    function a.close_panel() self:close_panel() end
+    function a.buttons() return self:buttons() end
+    a.lights = lights
     return a
 end
 
@@ -144,7 +191,22 @@ end
 
 function KKHome:schedule_tick() UIManager:scheduleIn(model.next_minute(os.time()), self.tick) end
 
+function KKHome:onKKPanel()
+    if self.panel then return true end
+    self.panel = require("kkhome/panel"):new{ home = self:actions() }
+    UIManager:show(self.panel, "ui", self.panel.box)
+    return true
+end
+
+function KKHome:close_panel()
+    if not self.panel then return end
+    local panel = self.panel
+    self.panel = nil
+    UIManager:close(panel, "ui", panel.box)
+end
+
 function KKHome:close()
+    self:close_panel()
     for _, job in ipairs({ "tick", "poll" }) do
         if self[job] then UIManager:unschedule(self[job]) end
         self[job] = nil

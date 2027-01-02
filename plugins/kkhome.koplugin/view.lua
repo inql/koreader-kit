@@ -2,7 +2,6 @@
 local Blitbuffer = require("ffi/blitbuffer")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local Device = require("device")
-local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
@@ -14,41 +13,15 @@ local LeftContainer = require("ui/widget/container/leftcontainer")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local RightContainer = require("ui/widget/container/rightcontainer")
 local TextBoxWidget = require("ui/widget/textboxwidget")
-local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local datetime = require("datetime")
 local model = require("kkhome/model")
+local widgets = require("kkhome/widgets")
 local Screen = Device.screen
 
-local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
-
--- A font face whose size is `px` pixels on every screen.
-local function face(name, px)
-    return Font:getFace(name, math.max(1, math.floor(px * 100 / Screen:scaleBySize(100))))
-end
-
-local function text(str, px, opts)
-    opts = opts or {}
-    return TextWidget:new{ text = str, face = face(opts.bold and "tfont" or "cfont", px), max_width = opts.width }
-end
-
--- Anything that can be tapped.
-local Tap = InputContainer:extend{}
-function Tap:init()
-    local size = self[1]:getSize()
-    self.dimen = Geom:new{ w = size.w, h = size.h }
-    self.ges_events = { Tap = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } } }
-end
-function Tap:onTap()
-    self.callback()
-    return true
-end
-
-local function centered(w, h, widget)
-    return CenterContainer:new{ dimen = Geom:new{ w = w, h = h }, widget }
-end
+local centered, face, text, Tap = widgets.centered, widgets.face, widgets.text, widgets.Tap
 
 local Page = InputContainer:extend{ covers_fullscreen = true }
 
@@ -81,8 +54,11 @@ function Page:rebuild()
 end
 
 function Page:onSetDimensions() self:init(); UIManager:setDirty(self, "full") end
-function Page:onTopTap(_, ges) return self.home.menu(ges, "tap") end
-function Page:onTopSwipe(_, ges) return self.home.menu(ges, "swipe") end
+function Page:onTopTap() self.home.open_panel(); return true end
+function Page:onTopSwipe(_, ges)
+    if ges.direction == "south" then self.home.open_panel() end
+    return true
+end
 
 -- A heading with a link on the right.
 function Page:head(title, link, callback)
@@ -100,16 +76,7 @@ function Page:head(title, link, callback)
 end
 
 function Page:app(app, w, h)
-    local l = self.l
-    return Tap:new{
-        callback = function() self.home.open_app(app) end,
-        centered(w, h, VerticalGroup:new{
-            ImageWidget:new{ file = DIR .. "/icons/" .. app.id .. ".svg", width = l.icon, height = l.icon,
-                alpha = true, is_icon = true },
-            VerticalSpan:new{ width = l.gap / 4 },
-            text(app.label, l.label_font, { width = w - l.gap / 2 }),
-        }),
-    }
+    return Tap:new{ callback = function() self.home.open_app(app) end, widgets.icon(self.l, app.id, app.label, w, h) }
 end
 
 local Home = Page:extend{ name = "kkhome" }
@@ -142,8 +109,7 @@ end
 -- Battery, time and date as texts.
 function Home:now()
     local now = os.time()
-    return self.home.battery(), datetime.secondsToHour(now, G_reader_settings:isTrue("twelve_hour_clock")),
-        datetime.secondsToDate(now, true)
+    return self.home.battery(), self.home.time(), datetime.secondsToDate(now, true)
 end
 
 function Home:clock()

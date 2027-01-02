@@ -10,9 +10,9 @@ cd "$REPO"
 P=plugins/kkhome.koplugin
 NAME=${1:-kobo-sage}
 case $NAME in
-    kobo-sage) W=1440 H=1920 DPI=300 ;;
-    kindle-pw3) W=1072 H=1448 DPI=300 ;;
-    pocketbook-628) W=758 H=1024 DPI=212 ;;
+    kobo-sage) W=1440 H=1920 DPI=300 LIGHT=100 WARMTH=10 SLEEP=yes ;;
+    kindle-pw3) W=1072 H=1448 DPI=300 LIGHT=24 WARMTH=0 SLEEP=yes ;;
+    pocketbook-628) W=758 H=1024 DPI=212 LIGHT=100 WARMTH=100 SLEEP=no ;;
     *) echo "no screen size for $NAME" >&2; exit 2 ;;
 esac
 ./tools/fetch.sh >/dev/null
@@ -47,14 +47,17 @@ EOF
 
 # Not the full path: KOReader would load every plugin twice.
 export KO_HOME=. SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000
+export KK_LIGHT_MAX=$LIGHT KK_WARMTH_MAX=$WARMTH KK_SLEEP=$SLEEP
 cd "$D"
+mkdir -p patches; cp "$REPO/$P/tests/2-aa-device.lua" patches/
+# reader.lua, not koreader.sh: KOReader is then its own emulator, with a light and Wi-Fi.
 if [ "${2:-}" = --open ]; then
-    EMULATE_READER_W=$((W / 2)) EMULATE_READER_H=$((H / 2)) EMULATE_READER_DPI=$((DPI / 2)) ./koreader.sh >"$E/out/koreader.txt" 2>&1
+    EMULATE_READER_W=$((W / 2)) EMULATE_READER_H=$((H / 2)) EMULATE_READER_DPI=$((DPI / 2)) ./reader.lua >"$E/out/koreader.txt" 2>&1
     exit
 fi
-mkdir -p patches; cp "$REPO/$P/tests/2-zz-home.lua" patches/
+cp "$REPO/$P/tests/2-zz-home.lua" patches/
 KK_E2E_OUT=$E/out SDL_VIDEODRIVER=offscreen EMULATE_READER_W=$W EMULATE_READER_H=$H EMULATE_READER_DPI=$DPI \
-    timeout 90 ./koreader.sh >"$E/out/koreader.txt" 2>&1 || true
+    timeout 90 ./reader.lua >"$E/out/koreader.txt" 2>&1 || true
 
 fail=0
 check() { if grep -qx -- "$1" "$E/out/log.txt"; then echo "ok   $2"; else echo "FAIL $2"; fail=1; fi; }
@@ -64,7 +67,24 @@ check "fits true" "the page fits the screen"
 check "all kkhome_apps" "All opens the app page"
 check "sudoku-opens true" "Sudoku opens"
 check "minesweeper-opens true" "Minesweeper opens"
-check "menu true" "a tap at the top opens the KOReader menu"
+check "panel kkhome_panel" "a tap at the top opens the panel"
+if [ "$WARMTH" = 0 ]; then
+    check "lights 6" "one light bar, no warmth"
+    check "after-bar 8" "a tap on the bar and on + sets the light"
+    check "after-drag 12" "a drag on the bar sets the light"
+    check "book-again true 12" "a swipe up from a bar closes the panel and leaves the light alone"
+else
+    check "lights 6 0" "a brightness and a warmth bar"
+    check "after-bar 31 0" "a tap on the bar and on + sets the light"
+    check "after-drag 50 0" "a drag on the bar sets the light"
+    check "book-again true 50" "a swipe up from a bar closes the panel and leaves the light alone"
+fi
+check "night true kkhome_panel" "Night turns on night mode and keeps the panel"
+check "day false" "and off again"
+check "wifi false" "Wi-Fi turns off"
+check "panel-closed kkhome" "a tap below the panel closes it"
+check "menu true" "Settings opens the KOReader menu"
+check "panel-in-book kkhome_panel" "the panel opens in a book"
 check "library library" "Library shows the file manager"
 check "house kkhome" "the house icon in the library opens the home screen"
 check "book $E/books/Moon.epub" "a tap on a cover opens the book"
