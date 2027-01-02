@@ -90,21 +90,19 @@ function Page:cover(book, o)
     local l = self.l
     local inner
     if book.cover then
-        local bw, bh = book.cover:getWidth(), book.cover:getHeight()
-        local scale = math.min(o.w / bw, o.h / bh)
-        inner = ImageWidget:new{ image = book.cover, image_disposable = true,
-            width = math.floor(bw * scale), height = math.floor(bh * scale) }
+        local w, h = model.cover_size(book.cover:getWidth(), book.cover:getHeight(), o.w - 2 * l.line, o.h - 2 * l.line)
+        inner = ImageWidget:new{ image = book.cover, image_disposable = true, width = w, height = h }
     else
         local pad = l.gap
-        inner = TextBoxWidget:new{ text = book.title, face = face("tfont", o.font), alignment = "center",
+        inner = centered(o.w - 2 * l.line, o.h - 2 * l.line, TextBoxWidget:new{ text = book.title,
+            face = face("tfont", o.font), alignment = "center",
             width = o.w - 2 * pad, height = o.h - 2 * pad, height_adjust = true,
-            height_overflow_show_ellipsis = true }
+            height_overflow_show_ellipsis = true })
     end
     return Tap:new{
         callback = o.callback, hold_callback = o.hold_callback,
         VerticalGroup:new{
-            FrameContainer:new{ bordersize = l.line, padding = 0, margin = 0, radius = 0,
-                centered(o.w - 2 * l.line, o.h - 2 * l.line, inner) },
+            centered(o.w, o.h, FrameContainer:new{ bordersize = l.line, padding = 0, margin = 0, radius = 0, inner }),
             centered(o.w, l.label, text(o.label, l.label_font, { width = o.w })),
         },
     }
