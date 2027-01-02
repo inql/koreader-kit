@@ -1,4 +1,3 @@
--- Copy to config/local.lua (ignored by git) and fill in.
-return {
-    opds_url = "https://calibre.example.org/opds",   -- shown first in ZenOS OPDS
-}
+-- Copy to config/local.lua (ignored by git) and fill in. Nothing to fill in yet: add your
+-- book server on the PocketBook, in the OPDS catalog list.
+return {}

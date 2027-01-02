@@ -1,3 +1,2 @@
 # name  url  sha256   (tools/fetch.sh downloads into .cache/ and checks the hash)
 koreader-pocketbook.zip  https://github.com/koreader/koreader/releases/download/v2026.07.1/koreader-pocketbook-v2026.07.1.zip  e8c97dde98678df163913233f4582bb9ae2c5876f246c397a966dde15a482fcb
-zenos.koplugin.zip  https://github.com/xZenLabs/zen-os/releases/download/v4.4.1/zenos.koplugin.zip  4862a84158fe7fd7e75c67070e5b5258151d8f82ac4ffa84e853d5abd61f0483

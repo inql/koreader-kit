@@ -6,7 +6,7 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 |---|---|
 | `kindle-pw3` | Jailbroken Kindle Paperwhite 3: an adult mode and a locked kids mode, both on ZenOS, switched in the app with a PIN |
 | `kobo-sage` | Kobo Sage: KOReader + NickelMenu next to Kobo's software, our own home screen, Ink Away pen plugin with palm rejection, online manga |
-| `pocketbook-628` | PocketBook Touch Lux 5: KOReader with the adult ZenOS setup (not tried on a device yet) |
+| `pocketbook-628` | PocketBook Touch Lux 5: KOReader with our own home screen (not tried on a device yet) |
 
 ## Layout
 
@@ -83,7 +83,7 @@ it for a few minutes).
 One home screen for every device: clock, the last three books and a row of apps,
 with a page for the library and one for all apps. It lies on top of KOReader's own
 file manager, which shows the folders, and does not need ZenOS. The setup `home` switches
-it on, and `KK_OWN_PLUGINS` in `profile.sh` installs it; only `kobo-sage` does so far.
+it on, and `KK_OWN_PLUGINS` in `profile.sh` installs it: on `kobo-sage` and `pocketbook-628` so far.
 
 ```sh
 ./plugins/kkhome.koplugin/tests/run.sh kobo-sage          # click test, screenshots in .cache/home-kobo-sage-*/out
@@ -228,7 +228,7 @@ wrong tap is undone by the next deploy, which puts the pinned version back.
   (edit `local.lua`, not that file). Off in kids mode.
 - Help (adult): `device/documents/Books/Pomoc - Help.html` (Polish and English),
   copied into the library on every deploy. Edit it there.
-- Font (both): new books open in Readerly R (ships with KOReader, Bookerly-like,
+- Font (both): new books open in Readerly R (installed by `setups/font`, Bookerly-like,
   full Polish). Books already opened keep their font.
 - Battery (both setups, `setups/battery.lua`): warning at 15% while reading
   (KOReader's device status alarm), sleep after 10 idle minutes, Wi-Fi off
@@ -276,9 +276,8 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
   These Kobo steps live in `platforms/kobo/platform.sh`.
 - Our own home screen (`kkhome`, see above), with News and Files (the whole storage, with
   Kobo's notebook and export folders) as tiles. Tiles picked on the Kobo stay after a deploy.
-- ZenOS of older deploys stays on the Kobo, switched off, with its settings. To go back:
-  switch ZenOS on and "Home screen" off in KOReader's plugin list and restart. The next
-  deploy switches ZenOS off again.
+- A deploy removes ZenOS of older deploys, with its settings and icons
+  (`setups/home/install.sh`). They are in the backup made just before. Its fonts stay.
 - Manga reads online through Rakuyomi. Its Kindle build is the one for Kobo.
 - App Store installs more plugins on the Kobo; deploys leave those alone. App Store and
   Updates Manager can also update the plugins in `vendor.lock`, but the next deploy puts
@@ -313,7 +312,7 @@ KOReader wiki, "Alternative Manual Installation Method based on NickelMenu":
 
 ## pocketbook-628
 
-PocketBook Touch Lux 5 (PB628): the adult ZenOS setup on KOReader. Not tried on a
+PocketBook Touch Lux 5 (PB628): KOReader with our own home screen (`kkhome`). Not tried on a
 real device yet. Steps follow the KOReader wiki, "Installation on PocketBook devices":
 
 - `koreader-pocketbook` unzips `applications/` and `system/` over the storage root.
@@ -322,8 +321,7 @@ real device yet. Steps follow the KOReader wiki, "Installation on PocketBook dev
   folder in `KK_ROOT`. deploy.sh does not eject it then.
 - The Library lists the whole storage without `applications` and `system`; OPDS
   downloads go to `Books/`.
-- KOReader cannot suspend a PocketBook: no Sleep button in Controls (ZenOS would
-  power it off), and the idle timer of the `battery` setup does nothing.
+- KOReader cannot suspend a PocketBook: no Sleep button in the panel, and the idle timer of the `battery` setup does nothing.
 - The backup is `applications/` and `system/`, in `~/pocketbook-backups/`. No books.
 - No kids mode, news or dictionaries yet (#75).
 
