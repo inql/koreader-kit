@@ -26,7 +26,7 @@ sed -i 's| or lfs.attributes("/usr/bin/hwdetect.sh") or lfs.attributes("/usr/bin
 cp -r "$P" "$D/plugins/"
 for z in sudokuplus minesweeper; do unzip -qo ".cache/$z.koplugin.zip" -d "$D/plugins"; done
 
-# usage: book <file below books/> <title> <shape> <authors> [series] [number]
+# usage: book <file below books/> <title> <shape> <authors> [series] [number] [description]
 book() {
     src=$E/src/$2; out=$E/books/$1; shift
     mkdir -p "$src/META-INF" "$(dirname "$out")"
@@ -35,7 +35,8 @@ book() {
 }
 book Moon.epub Moon 1 "Ann Bell" "Sky Tales" 2
 book Hills.epub Hills 2 "Ann Bell|Cy Dunn"
-book Sea.epub Sea 3 "Ann Bell" "Sky Tales" 1
+LONG=$(luajit -e 'print(("The sea was calm and the nights were bright. "):rep(40))')
+book Sea.epub Sea 3 "Ann Bell" "Sky Tales" 1 "&lt;p&gt;Long ago, a &amp;lt;small&amp;gt; boat left the harbour.&lt;/p&gt;&lt;p&gt;$LONG&lt;/p&gt;"
 book Shelf/River.epub River 3 ""
 i=0
 for t in Amber Birch Cedar Dune Ember Fjord Grove Harbour Island Juniper Kestrel Lantern; do
@@ -121,6 +122,13 @@ check "on-hold 43% Sea" "a status set there counts in the filter"
 check "grid-deleted 15 books" "a deleted book is gone"
 check "grid-home kkhome" "Home goes back"
 check "kept 43% Sea" "the sort and filter are kept"
+check "page kkhome_book Book | More | Library  › | Sea | Ann Bell | Sky Tales 1 | 43% · 100 pages | Continue | Reading | On hold  ✓ | Finished" "a tap on a cover opens the page of the book"
+check "page-text true" "with its description, without HTML"
+check "page-fits true" "the page fits the screen"
+check "description true" "a tap on the description opens all of it"
+check "page-menu true" "More opens KOReader's menu for the book"
+check "page-status Reading  ✓ | On hold | Finished" "the status can be set on the page"
+check "none-on-hold true 0 books" "and the library knows it"
 check "folders library" "Folders shows the file manager"
 check "house kkhome" "the house icon in the library opens the home screen"
 check "two-fingers true kkhome" "a two-finger swipe set for the library works on the home screen"
@@ -131,6 +139,9 @@ check "quickmenu-night true kkhome" "and its buttons work"
 check "corner-apps true kkhome_apps" "and on the apps page"
 check "book $E/books/Moon.epub" "a tap on a cover opens the book"
 check "after-book kkhome" "closing the book goes back to the home screen"
+check "home-page kkhome_book" "a long press on the home screen opens the page too"
+check "home-page-closed kkhome" "and Home goes back"
+check "page-read $E/books/Hills.epub" "Read again opens the book"
 check "list-book $E/books/Shelf/River.epub" "a book opens from an author"
 check "after-list-book kkhome library" "closing it goes back to the home screen, with no list left open"
 if [ "$WARMTH" = 0 ]; then DAY=0 NIGHT=0; else DAY=1 NIGHT=6; fi

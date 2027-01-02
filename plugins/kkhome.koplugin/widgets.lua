@@ -1,6 +1,8 @@
 -- Small building blocks for the pages and the panel.
+local Blitbuffer = require("ffi/blitbuffer")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local Font = require("ui/font")
+local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
 local ImageWidget = require("ui/widget/imagewidget")
@@ -35,6 +37,22 @@ function M.icon(l, id, label, w, h)
         VerticalSpan:new{ width = l.gap / 4 },
         M.text(label, l.label_font, { width = w - l.gap / 2 }),
     })
+end
+
+-- A box with round corners around make(width, height). `on` draws it black.
+function M.box(l, w, h, on, make)
+    -- The corners stay outside of the part that turns black.
+    local pad = math.ceil(l.radius / 2)
+    local edge = 2 * (l.line + pad)
+    return FrameContainer:new{ bordersize = l.line, radius = l.radius, padding = pad, margin = 0,
+        background = on and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_WHITE,
+        FrameContainer:new{ bordersize = 0, padding = 0, margin = 0, invert = on,
+            background = Blitbuffer.COLOR_WHITE, make(w - edge, h - edge) } }
+end
+
+-- A box with one line of text.
+function M.button(l, label, font, w, h, on)
+    return M.box(l, w, h, on, function(iw, ih) return M.centered(iw, ih, M.text(label, font, { width = iw })) end)
 end
 
 -- Anything that can be tapped, and held if it has a hold_callback.

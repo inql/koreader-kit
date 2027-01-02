@@ -70,6 +70,23 @@ function M.label(book)
     return M.progress({ percent_finished = book.percent }) .. " " .. book.title
 end
 
+-- The lines under the title on a book's page. `info` and `status` are from KOReader's BookList.
+function M.facts(props, info, status)
+    local out = {}
+    if props.authors then out[#out + 1] = (props.authors:gsub("\n", ", ")) end
+    if props.series then
+        out[#out + 1] = props.series .. (props.series_index and " " .. props.series_index or "")
+    end
+    local pages = info.pages or props.pages
+    out[#out + 1] = (status == "new" and "Not started" or M.progress(info))
+        .. (pages and " \u{00B7} " .. pages .. " pages" or "")
+    return out
+end
+
+function M.read_label(status)
+    return status == "new" and "Read" or status == "complete" and "Read again" or "Continue"
+end
+
 local function by_title(a, b, less)
     if a.title ~= b.title then return less(a.title, b.title) end
     return a.file < b.file
@@ -175,7 +192,7 @@ function M.layout(w, h)
         status = px(5), status_font = px(2.6),
         clock_font = px(17), date_font = px(3.4),
         head = px(6), head_font = px(3.4),
-        label = px(4.5), label_font = px(2.7),
+        label = px(4.5), label_font = px(2.7), text_font = px(3), title_font = px(4.6), button = px(9),
         icon = px(9), cell = px(17), grid_cell = px(24), bar = px(7),
     }
     l.width = math.floor(100 * u) - 2 * l.margin

@@ -1,10 +1,11 @@
 -- A small EPUB folder with a drawn cover, for the home screen test.
--- usage: luajit make_book.lua <dir> <title> <shape 1-3> <authors, with | between> [series] [number]
+-- usage: luajit make_book.lua <dir> <title> <shape 1-3> <authors, with | between> [series] [number] [description]
 local dir, title, shape, authors, series, number = arg[1], arg[2], tonumber(arg[3]), arg[4], arg[5], arg[6]
 local extra = authors:gsub("[^|]+", "<dc:creator>%0</dc:creator>"):gsub("|", "")
 if series then
     extra = extra .. ('<meta name="calibre:series" content="%s"/><meta name="calibre:series_index" content="%s"/>'):format(series, number)
 end
+if arg[7] then extra = extra .. "<dc:description>" .. arg[7] .. "</dc:description>" end
 local function write(name, s)
     local f = assert(io.open(dir .. "/" .. name, "w"))
     f:write(s)

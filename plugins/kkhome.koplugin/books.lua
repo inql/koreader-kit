@@ -7,6 +7,9 @@ local cache = require("bookinfomanager")
 local filemanagerutil = require("apps/filemanager/filemanagerutil")
 local model = require("kkhome/model")
 
+-- CoverBrowser looks every 10 seconds whether its job has ended, and the next one waits for that.
+cache.subprocesses_collect_interval = 1
+
 local Books = {}
 Books.__index = Books
 
@@ -35,9 +38,10 @@ function Books.missing_covers(files, specs)
 end
 
 -- `changed` is called when there is something new to show. With `specs`, a cover
--- size, the covers are made too.
+-- size, the covers are made too. Without load() it is only for covers.
 function Books.new(changed, specs)
-    local self = setmetatable({ changed = changed, specs = specs, files = {} }, Books)
+    local self = setmetatable({ changed = changed, specs = specs,
+        list = {}, files = {}, missing = {}, runs = 0, loaded = true }, Books)
     self.poll = function() self:read() end
     return self
 end

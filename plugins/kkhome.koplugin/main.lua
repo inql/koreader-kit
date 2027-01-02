@@ -1,11 +1,11 @@
 -- Home screen for koreader-kit: clock, the last three books and a row of apps,
--- with pages for the library and all apps, and lists of authors and series. It lies
--- on top of KOReader's file manager, which shows the folders. Shown at start and
+-- with pages for the library, one book and all apps, and lists of authors and series. It
+-- lies on top of KOReader's file manager, which shows the folders. Shown at start and
 -- after a book is closed. A panel with Wi-Fi, night mode and light comes down from
 -- the top, in a book through a gesture.
 local DIR = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 -- Own module names, so another plugin's "model" or "view" is never picked up.
-for _, name in ipairs({ "model", "apps", "widgets", "view", "panel", "books", "lists", "library", "light" }) do
+for _, name in ipairs({ "model", "apps", "widgets", "view", "panel", "books", "lists", "library", "book", "light" }) do
     package.preload["kkhome/" .. name] = package.preload["kkhome/" .. name] or assert(loadfile(DIR .. "/" .. name .. ".lua"))
 end
 
@@ -142,6 +142,26 @@ function KKHome:actions()
         self.library = nil
         if changed then self.page:rebuild() end
     end
+    function a.show_book(file)
+        self.book = require("kkhome/book").open(a, file, self.library and "Library" or "Home")
+    end
+    function a.close_book()
+        local page = self.book
+        self.book = nil
+        page:close()
+        if not page.changed then return end
+        if self.library then return self.library:update() end
+        self.page:rebuild()
+        self.ui.file_chooser:refreshPath()
+    end
+    -- KOReader's long-press menu of a book, from its search results.
+    function a.book_menu(file, update)
+        local FileSearcher, searcher = require("apps/filemanager/filemanagerfilesearcher"), self.ui.filesearcher
+        FileSearcher.search_results = FileSearcher.search_results or {}   -- "Delete" looks into it
+        FileSearcher.onMenuHold({ ui = self.ui, item_table = {}, close_callback = a.library,
+            _manager = { ui = self.ui, file_dialog_added_buttons = searcher.file_dialog_added_buttons, updateItemTable = update },
+        }, { path = file, is_file = true, idx = 0 })
+    end
     function a.open_book(file)
         self:close()
         self.ui:openFile(file)
@@ -253,11 +273,12 @@ function KKHome:close()
         if self[job] then UIManager:unschedule(self[job]) end
         self[job] = nil
     end
+    if self.book then self.book:close() end
     if self.list then self.list:close() end
     if self.library then self.library:close() end
     if self.apps_page then UIManager:close(self.apps_page) end
     if self.page then UIManager:close(self.page, "full") end
-    self.page, self.apps_page, self.list, self.library = nil, nil, nil, nil
+    self.page, self.apps_page, self.list, self.library, self.book = nil, nil, nil, nil, nil
 end
 
 -- "Show folder" in a long-press menu: the library must be visible.

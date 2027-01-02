@@ -94,17 +94,10 @@ function Panel:buttons()
     local l, row = self.l, HorizontalGroup:new{}
     local list = self.home.buttons()
     local w = math.floor((l.width - (#list - 1) * l.gap) / #list)
-    -- The corners stay outside of the part that turns black.
-    local pad = math.ceil(l.radius / 2)
     for i, b in ipairs(list) do
         if i > 1 then table.insert(row, HorizontalSpan:new{ width = l.gap }) end
-        local edge = l.line + pad
         table.insert(row, Tap:new{ callback = b.tap, hold_callback = b.hold,
-            FrameContainer:new{ bordersize = l.line, radius = l.radius, padding = pad, margin = 0,
-                background = b.on and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_WHITE,
-                FrameContainer:new{ bordersize = 0, padding = 0, margin = 0, invert = b.on,
-                    background = Blitbuffer.COLOR_WHITE,
-                    widgets.icon(l, b.id, b.label, w - 2 * edge, l.cell - 2 * edge) } } })
+            widgets.box(l, w, l.cell, b.on, function(iw, ih) return widgets.icon(l, b.id, b.label, iw, ih) end) })
     end
     return row
 end
