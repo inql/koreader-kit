@@ -22,6 +22,7 @@ Tested, scripted KOReader setups for e-readers, one profile per device.
 | `tests/unit` | busted specs for the shared code |
 | `platforms/<kindle\|kobo\|pocketbook>/platform.sh` | USB label, KOReader folder, backup folder, install steps and patches every device of that kind needs |
 | `setups/<name>.lua`, `setups/<name>/` | Device-neutral options: settings, and for some also patches, an install step and pinned downloads (list in `setups/README.md`) |
+| `plugins/kkhome.koplugin/` | Our own home screen, not installed on any device yet (see below) |
 | `profiles/<name>/profile.sh` | Which platform, plugins, the profile's own install steps and backup list |
 | `profiles/<name>/profile.lua` | Device paths and, per KOReader folder, the setups it uses |
 | `profiles/<name>/config/` | The profile's own values on top of the setups (`common.lua`, `<setup>.lua`) and `local.lua` |
@@ -76,6 +77,21 @@ it for a few minutes).
   root, which backup files to take, test books); see the top of `tools/preview.sh`.
 - Still needs the device: e-ink refresh, the device's own UI and USB, Wi-Fi,
   frontlight, battery, the sleep screen, real touch and the pen.
+
+### Home screen (`kkhome`, in progress)
+
+One home screen for every device: clock, the last three books and a row of apps,
+with a page for all apps. It lies on top of KOReader's own file manager, which is
+the library, and does not need ZenOS. No profile installs it yet.
+
+```sh
+./plugins/kkhome.koplugin/tests/run.sh kobo-sage          # click test, screenshots in .cache/home-kobo-sage/out
+./plugins/kkhome.koplugin/tests/run.sh kobo-sage --open   # try it in a window (also kindle-pw3, pocketbook-628)
+```
+
+- `apps.lua` lists the apps. An app shows up only when its plugin is installed.
+- The setting `kkhome = { row = { "sudoku", "notes" } }` picks the apps in the row.
+- Sizes and text rules are in `model.lua`, with unit tests in `tests/model_spec.lua`.
 
 ### Emulated Kindle (kindle-pw3)
 
